@@ -741,3 +741,11 @@ The user chose a fully native rewrite: Direct2D + DirectComposition, real Window
 - **CPU on real data:** halved, 1.28% → 0.64%, by caching the history series.
 - **Ported:** the card open animation (compositor), the stale footer tooltip, the exe icon and version info, and menus that follow the widget's theme.
 - **Docs:** README, this header and `CLAUDE.md` now describe the Rust app as the installed one.
+
+### Show only while using Claude (2026-11-30, Rust app)
+- **New setting** `show_only_when_using`, on by default.
+- **Shows** the pill while a Claude window is focused (the desktop app or a claude.ai browser tab) or Claude Code is working (a logged response in the last 90 s).
+- **Hides** it 5 minutes after the last of these.
+- **Unaffected:** the tray icon and alerts keep working while it's hidden. Opening the card brings the pill back.
+- **Implementation:** `usage_check` + `apply_visibility` in `rust/src/app.rs`; `is_claude_window` in `winutil.rs` (unit-tested).
+

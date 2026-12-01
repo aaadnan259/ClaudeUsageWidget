@@ -121,6 +121,43 @@ pub fn style_glass(hwnd: HWND, dark: bool) -> bool {
     dwm_set(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, &DWMSBT_TRANSIENTWINDOW)
 }
 
+/// The foreground window's executable file name (lower-case) and title.
+pub fn foreground_app() -> Option<(HWND, String, String)> {
+    use windows::Win32::System::Threading::{OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW};
+    unsafe {
+        let h = GetForegroundWindow();
+        if h.is_invalid() {
+            return None;
+        }
+        let mut title = [0u16; 512];
+        let n = GetWindowTextW(h, &mut title);
+        let title = String::from_utf16_lossy(&title[..n.max(0) as usize]);
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(h, Some(&mut pid));
+        let proc_ = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+        let mut buf = [0u16; 1024];
+        let mut len = buf.len() as u32;
+        let ok = QueryFullProcessImageNameW(proc_, PROCESS_NAME_WIN32, windows::core::PWSTR(buf.as_mut_ptr()), &mut len).is_ok();
+        let _ = CloseHandle(proc_);
+        if !ok {
+            return None;
+        }
+        let path = String::from_utf16_lossy(&buf[..len as usize]);
+        let exe = path.rsplit('\\').next().unwrap_or("").to_lowercase();
+        Some((h, exe, title))
+    }
+}
+
+/// Is this foreground window "using Claude"? The Claude desktop app, or a browser tab
+/// whose title has a " - Claude" part (claude.ai titles tabs "<chat> - Claude").
+pub fn is_claude_window(exe: &str, title: &str) -> bool {
+    if exe == "claude.exe" {
+        return true;
+    }
+    const BROWSERS: [&str; 8] = ["chrome.exe", "msedge.exe", "firefox.exe", "brave.exe", "opera.exe", "vivaldi.exe", "arc.exe", "zen.exe"];
+    BROWSERS.contains(&exe) && title.split(" - ").any(|part| part.trim() == "Claude")
+}
+
 pub fn class_name(hwnd: HWND) -> String {
     let mut buf = [0u16; 256];
     let n = unsafe { GetClassNameW(hwnd, &mut buf) };
@@ -247,4 +284,19 @@ pub fn set_autostart(on: bool) -> windows::core::Result<()> {
 
 pub fn open_folder(path: &std::path::Path) {
     let _ = std::process::Command::new("explorer.exe").arg(path).spawn();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_claude_window;
+
+    #[test]
+    fn recognises_claude_windows() {
+        assert!(is_claude_window("claude.exe", "Claude"));
+        assert!(is_claude_window("chrome.exe", "New chat - Claude - Google Chrome"));
+        assert!(is_claude_window("msedge.exe", "Claude - Profile 1 - Microsoft\u{200b} Edge"));
+        assert!(!is_claude_window("chrome.exe", "Claude Shannon - Wikipedia - Google Chrome"));
+        assert!(!is_claude_window("notepad.exe", "notes - Claude"));
+        assert!(!is_claude_window("code.exe", "app.rs - ClaudeUsageWidget - Visual Studio Code"));
+    }
 }

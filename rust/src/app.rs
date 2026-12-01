@@ -106,7 +106,17 @@ pub struct App {
     autostart: bool,
     taskbar: Option<Taskbar>,
     taskbar_button_created: u32,
+    /// Last time Claude was in use (a Claude window in focus, Claude Code working, or the
+    /// card open). With "show only while using Claude", the pill hides IDLE_HIDE after.
+    last_used: f64,
+    hidden_idle: bool,
+    pill_shown: bool,
 }
+
+/// How long the pill stays after Claude was last in use.
+const IDLE_HIDE: f64 = 300.0;
+/// Claude Code counts as "working" for this long after its last logged response.
+const CODE_ACTIVE: f64 = 90.0;
 
 thread_local! {
     static APP: RefCell<Option<App>> = const { RefCell::new(None) };
@@ -177,6 +187,7 @@ pub fn run(demo: bool) -> windows::core::Result<()> {
             watch_was_down: true, card_key: String::new(), card_timer_ms: 0, halo: None,
             stats: Arc::new(Mutex::new(None)), card_tip, autostart: W::autostart_enabled(), taskbar: None,
             taskbar_button_created: RegisterWindowMessageW(w!("TaskbarButtonCreated")),
+            last_used: now(), hidden_idle: false, pill_shown: false, // shown for a while at start
         };
         // First real run: start with Windows (like the Python app); the user can turn it off.
         if !demo && !store.state.lock().unwrap().get("autostart_initialized").and_then(Value::as_bool).unwrap_or(false) {
@@ -206,7 +217,7 @@ pub fn run(demo: bool) -> windows::core::Result<()> {
         app.add_tooltip();
         app.place_pill();
         app.push(true);
-        let _ = ShowWindow(pill, SW_SHOWNOACTIVATE);
+        app.apply_visibility();
         app.place_pill();
         SetTimer(Some(host), TICK_TIMER, 1000, None);
         APP.with(|a| *a.borrow_mut() = Some(app));
@@ -515,7 +526,9 @@ impl App {
         }
         self.reset_boundary_refresh();
         self.fullscreen_check();
-        if !self.hidden_fs && self.drag.is_none() {
+        self.usage_check();
+        self.apply_visibility();
+        if self.pill_shown && self.drag.is_none() {
             W::set_topmost(self.pill);
         }
         self.tick += 1;
@@ -566,31 +579,56 @@ impl App {
     }
 
     fn fullscreen_check(&mut self) {
-        if !self.store.cfg_bool("hide_in_fullscreen") {
-            if self.hidden_fs {
-                unsafe {
-                    let _ = ShowWindow(self.pill, SW_SHOWNOACTIVATE);
-                }
-                self.hidden_fs = false;
-            }
-            return;
-        }
-        let (w, h) = self.pill_size();
-        let (mon, _, _) = W::monitor_info(self.pos.0 + w / 2, self.pos.1 + h / 2);
-        let fs = W::foreground_is_fullscreen(&[self.pill, self.host, self.card], mon);
+        let fs = self.store.cfg_bool("hide_in_fullscreen") && {
+            let (w, h) = self.pill_size();
+            let (mon, _, _) = W::monitor_info(self.pos.0 + w / 2, self.pos.1 + h / 2);
+            W::foreground_is_fullscreen(&[self.pill, self.host, self.card], mon)
+        };
         if fs && !self.hidden_fs {
             self.hide_card();
-            unsafe {
-                let _ = ShowWindow(self.pill, SW_HIDE);
-            }
-            self.hidden_fs = true;
-        } else if !fs && self.hidden_fs {
-            unsafe {
-                let _ = ShowWindow(self.pill, SW_SHOWNOACTIVATE);
-            }
-            self.place_pill();
-            self.hidden_fs = false;
         }
+        self.hidden_fs = fs;
+    }
+
+    /// "Show only while using Claude": note when Claude is in use, and hide the pill
+    /// IDLE_HIDE after the last time. The tray icon and alerts carry on regardless.
+    fn usage_check(&mut self) {
+        let t = now();
+        let mut in_use = self.card_open || self.drag.is_some();
+        if let Some((h, exe, title)) = W::foreground_app() {
+            in_use |= h == self.pill || h == self.card || W::is_claude_window(&exe, &title);
+        }
+        if let Some(s) = self.stats.lock().unwrap().as_ref() {
+            in_use |= t - s.last_event < CODE_ACTIVE;
+        }
+        if in_use {
+            self.last_used = t;
+        }
+        // CUW_IDLE_HIDE=<seconds> (testing only) shortens the delay
+        let delay = std::env::var("CUW_IDLE_HIDE").ok().and_then(|v| v.parse().ok()).unwrap_or(IDLE_HIDE);
+        self.hidden_idle = self.store.cfg_bool("show_only_when_using") && t - self.last_used > delay;
+    }
+
+    /// One rule for whether the pill is on screen: not during fullscreen apps, and (with
+    /// the setting) only while Claude is in use. Shown again with a short fade-in.
+    fn apply_visibility(&mut self) {
+        let want = !self.hidden_fs && !self.hidden_idle;
+        if want == self.pill_shown {
+            return;
+        }
+        self.pill_shown = want;
+        unsafe {
+            let _ = ShowWindow(self.pill, if want { SW_SHOWNOACTIVATE } else { SW_HIDE });
+        }
+        if want {
+            self.place_pill();
+            if let Some(s) = self.surface.as_ref() {
+                let _ = s.animate_in(&self.gfx);
+            }
+        } else {
+            self.hide_card();
+        }
+        logf!("pill {}", if want { "shown" } else if self.hidden_fs { "hidden (fullscreen)" } else { "hidden (Claude not in use)" });
     }
 
     // ---------------------------------------------------------------- menus / actions
@@ -725,6 +763,10 @@ impl App {
         if self.card_open || self.hidden_fs {
             return;
         }
+        // the card is anchored to the pill: bring the pill back if it was hidden as idle
+        self.last_used = now();
+        self.hidden_idle = false;
+        self.apply_visibility();
         self.card_open = true;
         self.card_view.settings_open = false;
         self.card_view.hm_week.set(0);

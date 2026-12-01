@@ -57,6 +57,8 @@ pub struct Stats {
     pub burn: f64,
     pub active: usize,
     pub weeks: Vec<Week>, // newest first
+    /// Time of the newest response in the logs (Claude Code working recently?).
+    pub last_event: f64,
 }
 
 #[derive(Default)]
@@ -193,7 +195,8 @@ impl Scanner {
                 total,
             });
         }
-        Stats { today, msgs, week, burn: burn / 10.0, active: active.len(), weeks }
+        let last_event = self.events.values().map(|e| e.0).fold(0.0, f64::max);
+        Stats { today, msgs, week, burn: burn / 10.0, active: active.len(), weeks, last_event }
     }
 }
 

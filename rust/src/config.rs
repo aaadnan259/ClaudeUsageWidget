@@ -37,6 +37,10 @@ pub fn creds_path() -> PathBuf {
     claude_dir().join(".credentials.json")
 }
 pub fn projects_dir() -> PathBuf {
+    // CUW_PROJECTS_DIR (testing only): read Claude Code logs from another folder.
+    if let Some(p) = std::env::var_os("CUW_PROJECTS_DIR") {
+        return PathBuf::from(p);
+    }
     claude_dir().join("projects")
 }
 pub fn config_path() -> PathBuf {
@@ -65,7 +69,8 @@ pub fn default_config() -> Map<String, Value> {
         "show_model_limits": false,
         "pill_style": "bars",
         "theme": "auto",
-        "margin_px": 8
+        "margin_px": 8,
+        "show_only_when_using": true
     });
     match v {
         Value::Object(m) => m,

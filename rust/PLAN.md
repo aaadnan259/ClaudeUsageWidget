@@ -110,6 +110,17 @@ target\release\ClaudeUsageWidget.exe --install     (make it the installed app)
   - real clicks on the tray icon and the taskbar button: both open the card with focus
   - 33 unit tests
 
+**Show only while using Claude (2026-11-30).** Setting `show_only_when_using`, on by default.
+- **Counts as using Claude:**
+  - a Claude window in focus: `claude.exe`, or a browser tab whose title has a " - Claude" part, as claude.ai uses
+  - Claude Code having logged a response in the last 90 s
+  - the card being open
+  - the pill being dragged
+- **Hiding:** the pill hides 5 minutes after the last of these.
+- **Still works while hidden:** the tray icon and alerts. Opening the card brings the pill back.
+- **Visibility rule:** one rule (`apply_visibility`) now covers both this and hiding in fullscreen.
+- **Verified with real focus changes:** it hides when idle, comes back when the Claude app gets focus, stays while Claude Code works, and returns when the card is opened.
+
 **Icon updates:** the installer names the icon file after its contents (`app-<hash>.ico`) and deletes older ones. Explorer caches shortcut icons by path, so reusing `app.ico` kept showing the old icon after a redesign.
 
 **Install / switch over** (`--install`):

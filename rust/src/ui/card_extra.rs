@@ -54,6 +54,7 @@ const ROWS: &[(&str, &str, Ctl)] = &[
     ("Alert when a limit resets", "", Ctl::Switch("alert_on_reset")),
     ("Alert when on pace to hit the limit", "Within the next 30 minutes", Ctl::Switch("alert_on_forecast")),
     ("Fade the pill when idle", "", Ctl::Switch("dim_when_idle")),
+    ("Show only while using Claude", "Hides 5 minutes after you stop", Ctl::Switch("show_only_when_using")),
     ("Hide during fullscreen apps", "", Ctl::Switch("hide_in_fullscreen")),
     ("Taskbar button", "Takes effect after restart", Ctl::Switch("taskbar_button")),
     ("Refresh limits every", "", Ctl::Seg("limits_refresh_seconds", &[("30", "30s"), ("60", "1m"), ("120", "2m"), ("300", "5m")])),

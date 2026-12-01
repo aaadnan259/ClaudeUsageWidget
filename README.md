@@ -46,6 +46,7 @@ Opening it while it's already running pops its card open.
 ## Using it
 - **Open the card:** click the pill, its taskbar button or the tray icon. Click elsewhere or press Esc to close it.
 - **Drag the pill** anywhere, including onto the taskbar. It remembers the spot.
+- **Only while you're using Claude** (on by default): the pill shows while a Claude window has focus (the desktop app or a claude.ai tab) or Claude Code is working, and hides 5 minutes after. The tray icon and alerts keep working while it's hidden, and opening the card from the tray or the Start menu brings it back. You can turn this off in ⚙.
 - **Right-click the pill** for a menu: show details, refresh, pill style, reset position, open data folder, quit.
 - **Card buttons:** ◯ / ☰ switches between rings and bars, and ⚙ opens settings.
 
@@ -62,6 +63,7 @@ Opening it while it's already running pops its card open.
 - Start with Windows
 - Alerts at 75% and 90%, on reset, and when you're on pace to hit the limit
 - Fade the pill when idle
+- Show only while using Claude (hides 5 minutes after you stop)
 - Hide during fullscreen apps
 - Taskbar button with progress (takes effect after a restart)
 - Refresh interval
