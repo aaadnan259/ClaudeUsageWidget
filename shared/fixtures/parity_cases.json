@@ -1,0 +1,71 @@
+{
+  "_comment": "Shared test table. The Rust app (rust/src/parity_tests.rs) and the macOS app (macos/Tests/UsageCoreTests/ParityTests.swift) both check every case here, so the two implementations of the honesty rules can't drift apart. Times are Unix epoch seconds. 'inf' means infinity, null means none.",
+  "display_pct": [[56.5, 57], [56.4, 56], [99.6, 99], [99.99, 99], [100.0, 100], [100.4, 100], [0.0, 0]],
+  "fmt_eta": [[300, "under 10 min"], [1380, "~25 min"], [3480, "~1h"], [4800, "~1h 15m"], [12000, "~3h 30m"]],
+  "fmt_dur": [[15780, false, "4h 23m"], [15780, true, "4h23m"], [20, false, "1m"], [-5, false, "1m"], [3600, false, "1h 0m"], [176400, false, "2d 1h"], [176400, true, "2d1h"]],
+  "fmt_tokens": [[999, "999"], [1500, "1.5k"], [45000, "45k"], [6600000, "6.6M"], [2500000000, "2.5B"]],
+  "fmt_age": [[30, "just now"], [125, "2m ago"], [3700, "1h 1m ago"], [90000, "1d ago"]],
+  "parse_iso": [
+    ["2026-11-26T15:00:00Z", 1795705200.0],
+    ["2026-11-26T15:00:00.5+00:00", 1795705200.5],
+    ["2026-11-26T15:00:00.123456+00:00", 1795705200.123456],
+    ["2026-11-26 15:00:00+00:00", 1795705200.0],
+    ["2026-11-26T16:00:00+01:00", 1795705200.0],
+    ["2026-11-26T15:00:00", 1795705200.0],
+    ["not a date", null],
+    ["", null]
+  ],
+  "reset_key": [["2026-11-26T15:00:00.5+00:00", "2992842"], ["2026-11-26T15:00:20Z", "2992842"], [null, ""]],
+  "forecast_verdict": [
+    [100, 5, 100, "reached"],
+    [50, null, 100, "unknown"],
+    [50, "inf", 100, "steady"],
+    [50, 50, 100, "hit"],
+    [50, 100, 100, "around_reset"],
+    [50, 200, 100, "under"],
+    [50, 50, null, "unknown"],
+    [50, 50, -10, "unknown"]
+  ],
+  "freshness": {
+    "now": 1800000000,
+    "interval": 120,
+    "cases": [
+      ["ok", "", 30, true, "fresh", "Updated just now", ""],
+      ["ok", "", 300, true, "fresh", "Updated 5m ago", ""],
+      ["ok", "", 400, true, "stale", "Last updated 6m ago", "Not updated recently"],
+      ["expired", "Sign-in expired", 30, true, "stale", "Last updated just now", "Sign-in expired"],
+      ["signin", "", 30, true, "stale", "Last updated just now", "Not signed in"],
+      ["error", "Starting", 30, true, "stale", "Last updated just now", "Connecting"],
+      ["error", "Offline", null, true, "stale", "Not updated yet", "Offline"],
+      ["ok", "", null, false, "none", "", ""]
+    ]
+  },
+  "http_status": [[401, "expired", "Sign-in expired"], [403, "error", "Access denied (HTTP 403)"], [429, "error", "Rate-limited, retrying"], [503, "error", "HTTP 503"]],
+  "backoff_sequence": [120, 240, 480, 900, 900],
+  "offline_retry": [[0, 0], [1, 10], [2, 20], [3, 40], [4, 80], [9, 80]],
+  "usage_response": {
+    "input": {
+      "five_hour": {"utilization": 18.0, "resets_at": "2026-11-26T15:00:00.5+00:00"},
+      "seven_day": {"utilization": 22, "resets_at": null},
+      "seven_day_opus": {"utilization": 5.0, "resets_at": null},
+      "extra_usage": {"is_enabled": false},
+      "flag": {"utilization": true},
+      "something_new": 3
+    },
+    "expected": {
+      "five_hour": {"title": "Session", "short": "5h", "pct": 18.0, "resets": 1795705200.5},
+      "seven_day": {"title": "Weekly", "short": "Wk", "pct": 22.0, "resets": null}
+    },
+    "expected_with_models": {
+      "seven_day_opus": {"title": "Opus", "short": "Op", "pct": 5.0, "resets": null}
+    }
+  },
+  "eta": {
+    "_comment": "Ten samples one minute apart ending at 'now'. rising: +1%/min from 40 -> 100% in 51 min after the last sample.",
+    "now": 1800000000,
+    "resets_in": 3600,
+    "rising": {"start": 40, "per_min": 1, "window_pct": 49, "expected": 3060},
+    "flat": {"start": 40, "per_min": 0, "window_pct": 40, "expected": "inf"}
+  },
+  "history_line": "{\"t\":1763000000.5,\"w\":{\"five_hour\":[12.5,\"2026-11-26T15:00:00.123456+00:00\"],\"seven_day\":[3,null]}}"
+}

@@ -11,6 +11,8 @@ mod config;
 mod data;
 mod install;
 mod model;
+#[cfg(test)]
+mod parity_tests;
 mod taskbar;
 mod tray;
 mod ui;
