@@ -1,0 +1,119 @@
+import XCTest
+@testable import UsageCore
+
+/// Ports of rust/src/data/logs.rs tests, plus credentials and settings parsing.
+final class ActivityScannerTests: XCTestCase {
+    func line(_ mid: String, _ rid: String, _ inp: Int, _ out: Int, _ ts: String) -> String {
+        #"{"timestamp":"\#(ts)","requestId":"\#(rid)","sessionId":"s1","message":{"id":"\#(mid)","usage":{"input_tokens":\#(inp),"output_tokens":\#(out),"cache_creation_input_tokens":100,"cache_read_input_tokens":999999}}}"#
+    }
+
+    func testCountsDedupesAndWaitsForCompleteLines() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("cuw-logs-\(UUID().uuidString)")
+        let proj = dir.appendingPathComponent("proj")
+        try FileManager.default.createDirectory(at: proj, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let ts = formatISO(Date())
+        let p = proj.appendingPathComponent("a.jsonl")
+        var text = ""
+        text += line("m1", "r1", 10, 20, ts) + "\n"
+        text += line("m1", "r1", 10, 20, ts) + "\n" // streamed twice
+        text += #"{"type":"user","message":{}}"# + "\n"
+        text += "{not json at all \"usage\"}\n"
+        text += line("m2", "r2", 1, 2, ts) + "\n"
+        text += line("m3", "r3", 5, 5, ts) // partial: no newline yet
+        try Data(text.utf8).write(to: p)
+        let sc = ActivityScanner()
+        sc.scan(root: dir)
+        var st = sc.compute()
+        XCTAssertEqual(st.msgs, 2)
+        XCTAssertEqual(st.today, (10 + 20 + 100) + (1 + 2 + 100)) // cache reads excluded
+        XCTAssertEqual(st.active, 1)
+        let fh = try FileHandle(forWritingTo: p)
+        try fh.seekToEnd()
+        try fh.write(contentsOf: Data("\n".utf8))
+        try fh.close()
+        sc.scan(root: dir)
+        st = sc.compute()
+        XCTAssertEqual(st.msgs, 3)
+        sc.scan(root: dir) // nothing new: no double counting
+        XCTAssertEqual(sc.compute().msgs, 3)
+    }
+
+    func testMissingFolderIsFine() {
+        let sc = ActivityScanner()
+        sc.scan(root: URL(fileURLWithPath: "/nonexistent/cuw-\(UUID().uuidString)"))
+        XCTAssertEqual(sc.compute().msgs, 0)
+    }
+
+    func testFourWeeksNewestFirstWithCorrectBuckets() {
+        let cal = Calendar.current
+        func noon(_ daysAgo: Int) -> Double {
+            let d = cal.date(bySettingHour: 12, minute: 0, second: 0, of: Date())!
+            return cal.date(byAdding: .day, value: -daysAgo, to: d)!.timeIntervalSince1970
+        }
+        let sc = ActivityScanner()
+        for (i, (t, tok)) in [(noon(0), 10.0), (noon(6), 20.0), (noon(7), 300.0), (noon(27), 4000.0), (noon(40), 5.0)].enumerated() {
+            sc.events[.init(message: String(i), request: "r")] = .init(t: t, tokens: tok, session: "s")
+        }
+        let st = sc.compute()
+        XCTAssertEqual(st.weeks.map(\.total), [30, 300, 0, 4000])
+        XCTAssertEqual(st.weeks[0].label, "Last 7 days")
+        XCTAssertEqual(st.weeks[0].heat[6][12], 10)
+        XCTAssertEqual(st.weeks[0].heat[0][12], 20)
+        XCTAssertEqual(st.weeks[1].heat[6][12], 300)
+        XCTAssertEqual(st.week, 30)
+        XCTAssertEqual(st.today, 10)
+    }
+}
+
+final class CredentialsTests: XCTestCase {
+    func testParsesClaudeCodeBlobAndRedacts() {
+        let blob = #"{"claudeAiOauth":{"accessToken":"sk-ant-oat-SECRET","refreshToken":"rt-SECRET","expiresAt":1800000000000,"subscriptionType":"pro","scopes":["user:inference"]},"mcpOAuth":{}}"#
+        let c = OAuthCredentials.parse(Data(blob.utf8))!
+        XCTAssertEqual(c.accessToken, "sk-ant-oat-SECRET")
+        XCTAssertTrue(c.hasRefreshToken)
+        XCTAssertEqual(c.plan, "Pro")
+        XCTAssertFalse(c.isExpired(now: 1_799_999_999))
+        XCTAssertTrue(c.isExpired(now: 1_800_000_001))
+        XCTAssertFalse(String(describing: c).contains("SECRET"))
+        XCTAssertFalse(String(reflecting: c).contains("SECRET"))
+    }
+
+    func testRejectsMissingOrEmptyToken() {
+        XCTAssertNil(OAuthCredentials.parse(Data(#"{"claudeAiOauth":{"accessToken":""}}"#.utf8)))
+        XCTAssertNil(OAuthCredentials.parse(Data(#"{"other":1}"#.utf8)))
+        XCTAssertNil(OAuthCredentials.parse(Data("not json".utf8)))
+    }
+
+    func testNoExpiryMeansNotExpired() {
+        XCTAssertFalse(OAuthCredentials(accessToken: "x").isExpired(now: 9e12))
+    }
+}
+
+final class SettingsTests: XCTestCase {
+    func testWrongTypesFallBackToDefaults() {
+        let s = AppSettings(json: ["limits_refresh_seconds": true, "alert_on_reset": 1, "theme": "purple",
+                                "show_model_limits": true, "menu_bar_shows_weekly": true, "unknown": 5])
+        XCTAssertEqual(s.limitsRefreshSeconds, 120)
+        XCTAssertTrue(s.alertOnReset)
+        XCTAssertEqual(s.theme, .dark)
+        XCTAssertTrue(s.showModelLimits)
+        XCTAssertTrue(s.menuBarShowsWeekly)
+    }
+
+    func testRefreshIntervalHasAFloor() {
+        XCTAssertEqual(AppSettings(json: ["limits_refresh_seconds": 5]).limitsRefreshSeconds, 30)
+    }
+
+    func testRoundTripWithoutBOM() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("cuw-cfg-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        var s = AppSettings()
+        s.limitsRefreshSeconds = 300
+        s.theme = .light
+        try s.save(to: url)
+        let bytes = try Data(contentsOf: url)
+        XCTAssertNotEqual(Array(bytes.prefix(3)), [0xEF, 0xBB, 0xBF])
+        XCTAssertEqual(AppSettings.load(from: url), s)
+    }
+}
