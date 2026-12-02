@@ -1,124 +1,409 @@
-# Claude Usage Widget (Windows and macOS)
+<p align="center">
+  <img src="docs/images/icon.png" width="96" alt="Claude Usage Widget icon">
+</p>
 
-> **macOS:** a native menu bar version lives in [`macos/`](macos/). Download the DMG from [Releases](https://github.com/aaadnan259/ClaudeUsageWidget/releases) (macOS 14+, Apple Silicon and Intel). It isn't signed with an Apple Developer ID or notarized, so on first launch use **System Settings → Privacy & Security → Open Anyway**. Install steps, sign-in and status: [docs/MACOS.md](docs/MACOS.md). The rest of this README is about Windows.
+<h1 align="center">Claude Usage Widget</h1>
 
-A frosted-glass widget above your taskbar that shows your Claude plan limits live: **Session** (5-hour) and **Weekly**. They're the same numbers as the Claude app's usage screen.
-Click it for the full card. The card has rings or bars, a pace forecast, a 5-hour timeline, Claude Code activity with a 4-week heatmap, and settings.
+<p align="center">
+  Your Claude plan limits, always in view.<br>
+  A small glass widget for Windows 11 and a menu bar app for macOS that show how much of your
+  <b>5-hour session</b> and <b>weekly</b> limit you've used, live.
+</p>
 
-The app is a **native Rust program** (`rust/`): one ~770 KB `.exe`, about 15 MB of memory, and under 1% of one CPU core. The original **Python + WebView2** version (`cuw/`) is kept as a fallback.
+<p align="center">
+  <a href="https://github.com/aaadnan259/ClaudeUsageWidget/actions/workflows/windows.yml"><img src="https://github.com/aaadnan259/ClaudeUsageWidget/actions/workflows/windows.yml/badge.svg" alt="Windows build"></a>
+  <a href="https://github.com/aaadnan259/ClaudeUsageWidget/actions/workflows/macos.yml"><img src="https://github.com/aaadnan259/ClaudeUsageWidget/actions/workflows/macos.yml/badge.svg" alt="macOS build"></a>
+</p>
 
-For how it all works (architecture, design decisions, gotchas and change history), see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The Rust port's plan, measurements and lessons are in [rust/PLAN.md](rust/PLAN.md).
+<p align="center">
+  <img src="docs/images/card-rings.png" width="315" alt="The details card: session and weekly rings, a pace forecast, a 5-hour timeline and Claude Code activity">
+</p>
 
-## Setup
-1. Sign the Claude Code CLI in to your account (one time): run `claude` in a terminal, then type `/login`.
-2. Build it. This needs Rust and the Visual Studio C++ build tools.
+<p align="center">
+  <img src="docs/images/pill.png" width="172" alt="The pill that sits above the taskbar">
+  <br>
+  <sub>The pill sits above your taskbar. Click it for the card. (Windows, demo numbers)</sub>
+</p>
+
+---
+
+## Contents
+
+- [What it does](#what-it-does)
+- [Before you start](#before-you-start)
+- [Install on Windows](#install-on-windows)
+- [Install on macOS](#install-on-macos)
+- [Using it](#using-it)
+- [Settings](#settings)
+- [Troubleshooting](#troubleshooting)
+- [Privacy and security](#privacy-and-security)
+- [How it works](#how-it-works)
+- [For developers](#for-developers)
+- [Project layout](#project-layout)
+
+---
+
+## What it does
+
+If you use Claude Pro or Max, your usage is limited per **5-hour session** and per **week**. Claude shows those numbers on a settings screen; this widget keeps them on screen so you never get surprised by a limit.
+
+| Feature | What you get |
+|---|---|
+| **Session and weekly %** | The same numbers as Claude's own usage screen, with when each one resets. |
+| **Colour that means something** | Teal while you're fine, amber from 75%, red from 90%. |
+| **Pace forecast** | "At this pace, limit in ~1h 30m", worked out from your last 30 minutes. |
+| **Honest when it's out of date** | If it can't reach Anthropic (offline, signed out), the numbers turn grey with an amber dot instead of pretending to be current. |
+| **Claude Code activity** *(Windows)* | Tokens today, over 7 days, per minute right now, and a heatmap of when you work. |
+| **Alerts** *(Windows)* | Optional notifications at 75% and 90%, on reset, and when you're on pace to hit the limit. |
+
+<p align="center">
+  <img src="docs/images/pill-states.png" width="540" alt="The pill at 52% (teal), 80% (amber) and 93% (red)">
+  <br>
+  <sub>The pill at 52%, 80% and 93%.</sub>
+</p>
+
+### Platforms
+
+| | Windows | macOS |
+|---|---|---|
+| **Form** | Glass pill above the taskbar, plus a details card | Menu bar ring and %, plus a popover |
+| **Requires** | Windows 11 | macOS 14 Sonoma or later (Intel or Apple Silicon) |
+| **Details card** | Rings or bars, forecast, 5-hour timeline, activity, heatmap, settings | Rings, forecast, freshness, settings |
+| **Alerts, start at login** | Yes | Not yet |
+| **Status** | The everyday app, in daily use | New; tested on an Intel Mac ([results](docs/MACOS.md#verified-vs-not-verified)) |
+
+---
+
+## Before you start
+
+The widget doesn't have its own login. It borrows the sign-in from **Claude Code**, Anthropic's command-line tool, so you need that installed and signed in once.
+
+1. Install Claude Code: see [Anthropic's instructions](https://docs.anthropic.com/en/docs/claude-code).
+2. Open a terminal (PowerShell on Windows, Terminal on macOS) and run:
    ```
-   cd rust
-   cargo build --release
+   claude
    ```
-3. Install it:
+3. If it asks you to log in, type `/login` and follow the steps in your browser. Then type `/exit`.
+
+> **On a Mac, do this in Terminal.** Being signed in to the Claude desktop app is not enough: the widget needs the sign-in that `claude` → `/login` saves.
+
+---
+
+## Install on Windows
+
+### Option A: download the app (no tools needed)
+
+1. Go to the [Releases page](https://github.com/aaadnan259/ClaudeUsageWidget/releases) and download `ClaudeUsageWidget-<version>-windows-x64.exe`.
+   <br><sub>Before the first release is published, use the newest green run under [Actions → Windows](https://github.com/aaadnan259/ClaudeUsageWidget/actions/workflows/windows.yml) instead. Open it, scroll to **Artifacts**, download `ClaudeUsageWidget-windows` (you must be signed in to GitHub) and unzip it.</sub>
+2. Open PowerShell in the folder where the file is (in File Explorer, right-click an empty spot in the folder → **Open in Terminal**) and run, using your file's name:
+   ```powershell
+   .\ClaudeUsageWidget-<version>-windows-x64.exe --install
    ```
-   target\release\ClaudeUsageWidget.exe --install
-   ```
-   This does four things:
-   - copies the app to `%LOCALAPPDATA%\Programs\ClaudeUsageWidget`
-   - adds **Claude Usage Widget** to the Start menu and the Desktop
-   - turns on Start with Windows
-   - closes any running copy (Python or Rust) and starts the new one
+3. If Windows shows **"Windows protected your PC"**, click **More info → Run anyway**. The app isn't code-signed, so Windows doesn't recognise it yet.
 
-From then on, open it like any app, from the Start menu or the Desktop, and pin it to the taskbar if you like.
-Opening it while it's already running pops its card open.
+The installer:
+- copies the app to `%LOCALAPPDATA%\Programs\ClaudeUsageWidget`
+- adds **Claude Usage Widget** to the Start menu and the Desktop
+- turns on **Start with Windows**
+- starts the widget
 
-- **Update after changing the code:** run `cargo build --release`, then `--install` again. It replaces the running copy.
-- **Uninstall:** run `ClaudeUsageWidget.exe --uninstall` to remove the shortcuts and autostart, then delete the program folder.
-- **Go back to the Python version:** double-click `Install.bat`. It rebuilds `.venv` and points the shortcuts and autostart at Python.
-- **Try it with fake numbers:** `target\release\ClaudeUsageWidget.exe --demo`. Demo mode never changes your saved settings. For checks it also takes:
-  - `CUW_DEMO_OFFLINE=1`: goes "offline" after 25 s, to show the stale look
-  - `CUW_DEMO_STILL=1`: keeps the values steady
-  - `CUW_DEMO_SCENARIO=warn`, `crit` or `pending`: 80%, 93%, or a reset that happens while updates have stopped ("reset · updating")
-  - `CUW_INSTALL_QUIET=1` with `--install` / `--uninstall`: no message box (for scripts)
-- **Network tests:** `python rust\scripts\mock_network_test.py rust\target\release\ClaudeUsageWidget.exe` runs the widget against a local stand-in for Anthropic's server, with a fake sign-in in a temporary folder. It covers token renewal, 401/403/429, offline retries, the refresh throttle and the crash restart. Quit the installed widget first.
+From then on, open it from the Start menu like any app. Opening it while it's already running pops its card open.
 
-### Troubleshooting
-- **Nothing appears:** look at `%APPDATA%\ClaudeUsageWidget\widget.log`. A start-up failure also shows an error box.
-- **Numbers show grey with an amber dot:** they're the last known values. Hover the pill to see why ("Offline", "Sign-in expired", "Access denied", …). After waking the PC or going offline, it retries within 10–40 seconds rather than waiting the full interval.
-- **"Refresh now" seems to do nothing:** refreshes are spaced at least 20 s apart, and paused while rate-limited ("Rate-limited, retrying"), so they can't make a rate limit worse.
-  If it says the sign-in expired, run `claude` and `/login` again.
+### Option B: build it yourself
+
+You need [Rust](https://rustup.rs/) and the Visual Studio C++ build tools.
+
+```powershell
+git clone https://github.com/aaadnan259/ClaudeUsageWidget.git
+cd ClaudeUsageWidget\rust
+cargo build --release
+.\target\release\ClaudeUsageWidget.exe --install
+```
+
+To update later: `git pull`, `cargo build --release`, then `--install` again. It replaces the running copy.
+
+### Uninstall (Windows)
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\ClaudeUsageWidget\ClaudeUsageWidget.exe" --uninstall
+```
+
+This removes the shortcuts and the start-with-Windows entry. Then delete the folder `%LOCALAPPDATA%\Programs\ClaudeUsageWidget`, and if you want your settings and history gone too, `%APPDATA%\ClaudeUsageWidget`.
+
+---
+
+## Install on macOS
+
+1. Download the DMG from the [Releases page](https://github.com/aaadnan259/ClaudeUsageWidget/releases).
+   <br><sub>Before the first release is published, use the newest green run under [Actions → macOS](https://github.com/aaadnan259/ClaudeUsageWidget/actions/workflows/macos.yml): scroll to **Artifacts** and download `ClaudeUsageWidget-macOS-…` (you must be signed in to GitHub). Open the zip to get the DMG.</sub>
+2. Open the DMG and drag **ClaudeUsageWidget** onto **Applications**.
+3. Open it from Applications. macOS will say it can't check the app for malicious software, because the app isn't notarized by Apple. To allow it, once:
+   - **macOS 15 Sequoia:** close the warning, open **System Settings → Privacy & Security**, scroll down to the message about ClaudeUsageWidget, click **Open Anyway** and confirm.
+   - **macOS 14 Sonoma:** Control-click the app in Applications, choose **Open**, then **Open** again.
+4. A ring and a percentage appear in the menu bar. Click it for the details.
+
+macOS may ask whether **"security" may access "Claude Code-credentials"** in your Keychain. That's macOS asking on the widget's behalf to read Claude Code's sign-in. Choose **Always Allow** so it doesn't ask again.
+
+You'll need **Open Anyway** again after each update. Please don't turn off Gatekeeper for the whole Mac; it isn't needed.
+
+**Check it from Terminal** (optional). This reports where the sign-in was found (never the token itself) and your current numbers:
+
+```bash
+/Applications/ClaudeUsageWidget.app/Contents/MacOS/ClaudeUsageWidget --diagnose
+```
+
+**Uninstall (macOS):** click the menu bar item → **⋯ → Quit**, drag the app from Applications to the Trash, and optionally delete `~/Library/Application Support/ClaudeUsageWidget`.
+
+More detail, including what was tested: [docs/MACOS.md](docs/MACOS.md).
+
+---
 
 ## Using it
-- **Open the card:** click the pill, its taskbar button or the tray icon. Click elsewhere or press Esc to close it.
-- **Drag the pill** anywhere, including onto the taskbar. It remembers the spot.
-- **Only while you're using Claude** (on by default): the pill shows while a Claude window has focus (the desktop app or a claude.ai tab) or Claude Code is working, and hides 5 minutes after. The tray icon and alerts keep working while it's hidden, and opening the card from the tray or the Start menu brings it back. You can turn this off in ⚙.
-- **Right-click the pill** for a menu: show details, refresh, pill style, reset position, open data folder, quit.
-- **Card buttons:** ◯ / ☰ switches between rings and bars, and ⚙ opens settings.
 
-## What's in the card
-- **Session / Weekly %** with reset times. The colour is teal→green, amber from 75% and red from 90%, and the ring pulses near the limit. The weekly row also shows last week's peak.
-- **Pace forecast:** for example "At this pace, limit in ~1h 15m", "…you'll stay under the limit until reset" or "Not enough recent activity to estimate". It's worked out from the last 30 minutes, and it's paused whenever the data is stale.
-- **5-hour timeline:** the actual usage line (ending at the last update), a dashed **projected** line to where you'd hit 100%, and a "now" marker.
-- **Claude Code activity:** tokens today (with responses), over 7 days, and per minute right now (with active sessions).
-- **Heatmap:** when you used Claude Code, by day and hour. Use ‹ › to page back up to 4 weeks, and hover a cell for its numbers.
+### Windows
 
-## Settings (⚙ in the card)
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/card-bars.png" width="315" alt="The card in bars view">
+    </td>
+    <td width="50%" valign="top">
+
+**Open the card:** click the pill, its taskbar button or the tray icon. Click anywhere else or press **Esc** to close it.
+
+**Move the pill:** drag it anywhere, even onto the taskbar. It remembers the spot.
+
+**Right-click the pill** for a menu: show details, refresh now, pill style, reset position, open the data folder, quit.
+
+**In the card:**
+- the button at the top switches between **rings** and **bars**
+- **⚙** opens settings
+- **‹ ›** pages the heatmap back up to 4 weeks; hover a cell for its numbers
+
+**Reading the card:**
+- **5-hour window:** the solid line is what actually happened; the dashed line is a projection, never a measurement
+- **Claude Code activity** counts only Claude Code. Chats on claude.ai aren't in it, but they *are* counted in the plan %
+
+**Shows only while you use Claude** (on by default): the pill appears while a Claude window has focus or Claude Code is working, and hides 5 minutes after. The tray icon and alerts keep working while it's hidden.
+
+  </td>
+  </tr>
+</table>
+
+### macOS
+
+Click the ring in the menu bar to open the popover: session and weekly rings with their reset times, the pace forecast and when the data was last updated. The buttons at the bottom are **Refresh**, **Settings** and **⋯** (open data folder, quit).
+
+---
+
+## Settings
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+
+**Windows** (⚙ in the card)
 - Pill style: bars, ring or text
-- Theme: Auto (follows Windows), Dark or Light
+- Theme: Auto, Dark or Light
 - Start with Windows
-- Alerts at 75% and 90%, on reset, and when you're on pace to hit the limit
+- Alerts at 75% and 90%, when a limit resets, and when you're on pace to hit it
 - Fade the pill when idle
-- Show only while using Claude (hides 5 minutes after you stop)
+- Show only while using Claude
 - Hide during fullscreen apps
-- Taskbar button with progress (takes effect after a restart)
-- Refresh interval
+- Taskbar button with progress
+- Refresh interval: 30 s to 5 min (2 min default)
 
-Everything is stored in `%APPDATA%\ClaudeUsageWidget\`, and both versions share it:
-- `config.json`: settings
-- `state.json`: position, view and which alerts were already sent
-- `history.jsonl`: limit history for the timeline and forecast
-- `widget.log`: log file, rotated automatically
+**macOS** (Settings in the popover)
+- Show the weekly % next to the session % in the menu bar
+- Refresh interval
+- Show per-model weekly limits
+- Theme: Dark, Light or Match System
+
+**Where things are saved**
+
+| | Windows | macOS |
+|---|---|---|
+| Folder | `%APPDATA%\ClaudeUsageWidget` | `~/Library/Application Support/ClaudeUsageWidget` |
+| Settings | `config.json` | `config.json` |
+| History for the forecast | `history.jsonl` | `history.jsonl` |
+| Log | `widget.log` | `widget.log` |
+
+  </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/card-settings.png" width="315" alt="The settings view in the card">
+    </td>
+  </tr>
+</table>
+
+---
+
+## Troubleshooting
+
+<details>
+<summary><b>Nothing appears</b></summary>
+
+- **Windows:** by default the pill only shows while you're using Claude. Open it from the Start menu or the tray icon. If it still doesn't appear, look at `%APPDATA%\ClaudeUsageWidget\widget.log`.
+- **macOS:** look for a ring in the menu bar. If your menu bar is crowded, it may be hidden behind the notch; quit a few menu bar apps or use a menu bar manager.
+</details>
+
+<details>
+<summary><b>The numbers are grey with an amber dot</b></summary>
+
+These are the last numbers the widget knew, kept visible but marked as out of date. Hover the pill (Windows) or open the popover (macOS) to see why:
+
+| Reason | What to do |
+|---|---|
+| **Offline** | Nothing. It retries after 10, 20, 40 and 80 seconds, and recovers on its own. |
+| **Sign-in expired** | Run `claude` in a terminal. Claude Code renews its sign-in, and the widget picks it up. |
+| **Rate-limited, retrying** | Nothing. Anthropic asked it to slow down; it backs off and tries again. |
+| **No sign-in found** | Do [Before you start](#before-you-start). |
+</details>
+
+<details>
+<summary><b>"Refresh now" seems to do nothing</b></summary>
+
+Refreshes are spaced at least 20 seconds apart, and paused while rate-limited, so clicking can't make a limit worse. The next one happens on its own.
+</details>
+
+<details>
+<summary><b>macOS: "The Keychain sign-in has no access token"</b></summary>
+
+Open Terminal, run `claude`, then `/login`. Signing in only through the Claude desktop app doesn't create a sign-in the widget can use.
+</details>
+
+<details>
+<summary><b>macOS: "ClaudeUsageWidget can't be opened"</b></summary>
+
+That's Gatekeeper, because the app isn't notarized. Follow step 3 of [Install on macOS](#install-on-macos). It's needed once per version.
+</details>
+
+<details>
+<summary><b>Windows: "Windows protected your PC"</b></summary>
+
+That's SmartScreen, because the app isn't code-signed. Click **More info → Run anyway**.
+</details>
+
+---
+
+## Privacy and security
+
+- **What leaves your computer:** only requests to Anthropic's own server (`api.anthropic.com`), made with your existing Claude Code sign-in, asking for your usage numbers. On Windows, when that sign-in expires, it's renewed with Anthropic the same way Claude Code does it. There's no analytics, tracking or other server.
+- **Your token** is never written to the log, shown on screen, or put on a command line.
+- **Your password** is never asked for. The widget has no login of its own.
+- **On macOS** the widget only *reads* Claude Code's sign-in from the Keychain and never changes it.
+- **Claude Code activity** (Windows) is read from Claude Code's local logs and never leaves your computer.
+
+> **Not an official Anthropic product.** The widget uses the same usage endpoint that Claude Code's `/usage` command uses. Anthropic doesn't document it, so a change on their side could break the widget until it's updated.
+
+---
 
 ## How it works
-| Piece | Source |
-|---|---|
-| Plan limits | The Claude Code CLI's sign-in token (`~/.claude/.credentials.json`) is used to ask Anthropic for the data `/usage` shows. Requests go through Windows' `curl`, with the token passed via stdin and never on a command line. This endpoint is undocumented and could change. It's polled every 2 minutes by default and backs off if rate-limited. |
-| Activity and heatmap | Read-only parsing of Claude Code logs in `~/.claude/projects`. claude.ai chats aren't in these logs, but they *are* counted in the plan %. |
-| Drawing | Direct2D and DirectWrite in software (WARP), shown through DirectComposition over Windows 11's live **acrylic** blur. The timeline halo and the card's open animation are compositor animations, so they cost no CPU. |
 
-## Footprint
-Measured on the development machine:
-
-| | Rust app | Python app |
-|---|---|---|
-| Memory | ~15 MB, 1 process | ~181 MB, 8 processes |
-| CPU, card closed (one core) | ~0.6% while Claude Code is busy (log scanning), less when it's idle | ~1.7% |
-
-## Tests
+```mermaid
+flowchart LR
+    CC["Claude Code<br/>(signed in once)"] -- "sign-in token" --> W["Claude Usage Widget"]
+    W -- "every 2 minutes" --> API["api.anthropic.com<br/>usage endpoint"]
+    API -- "session % · weekly % · reset times" --> W
+    LOGS["Claude Code logs<br/>~/.claude/projects"] -. "activity (Windows)" .-> W
+    W --> UI["Pill and card<br/>or menu bar"]
+    W --> H["history.jsonl<br/>(forecast)"]
 ```
-cd rust && cargo test                              (Rust: 40 tests, incl. the shared parity table)
-cd macos && swift test                             (macOS, on a Mac)
-.venv\Scripts\python.exe -m unittest discover -s tests -v   (Python version)
+
+- **Usage** comes from the same place as Claude Code's `/usage`. It's polled every 2 minutes by default, with longer waits when Anthropic rate-limits it and quick retries when you're offline.
+- **The forecast** fits a line to your last 30 minutes of usage and is paused whenever the data is stale.
+- **Waking from sleep** triggers a refresh right away.
+- **Windows** draws with Direct2D over Windows 11's acrylic glass. It's a single ~770 KB program using about 15 MB of memory and under 1% of one CPU core.
+- **macOS** is a native Swift app (SwiftUI and AppKit) with no dependencies.
+
+---
+
+## For developers
+
+<details open>
+<summary><b>Build, run and test</b></summary>
+
+**Windows app** (`rust/`, needs Rust and the VS C++ build tools)
+
+```powershell
+cd rust
+cargo build --release
+cargo test
+.\target\release\ClaudeUsageWidget.exe --demo      # fake numbers; never writes settings
 ```
+
+Demo switches (environment variables): `CUW_DEMO_OFFLINE=1` goes stale after 25 s, `CUW_DEMO_STILL=1` holds the values steady, `CUW_DEMO_SCENARIO=warn|crit|pending` shows 80%, 93% or "reset · updating".
+
+Network tests against a local stand-in for Anthropic's server, with a fake sign-in (quit the installed widget first):
+
+```powershell
+python rust\scripts\mock_network_test.py rust\target\release\ClaudeUsageWidget.exe
+```
+
+**macOS app** (`macos/`, on a Mac with Xcode or the Command Line Tools)
+
+```bash
+cd macos
+swift test
+swift run ClaudeUsageWidget --demo
+bash scripts/build_app.sh 0.1.0 && bash scripts/make_dmg.sh 0.1.0
+```
+
+**Python version** (`cuw/`, the original Windows app, kept as a fallback)
+
+```powershell
+Install.bat          # sets up .venv and makes the Python version the installed one
+.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+</details>
+
+<details>
+<summary><b>Continuous integration and releases</b></summary>
+
+- `.github/workflows/windows.yml` runs `cargo test` and a release build, and uploads the `.exe`.
+- `.github/workflows/macos.yml` runs `swift test`, builds a universal app, checks both architectures and the macOS 14 minimum, and builds and verifies an unsigned DMG.
+- Pushing a `v*` tag attaches both to a **draft** GitHub Release. Nothing is public until someone presses Publish.
+- No secrets or Apple Developer account are needed. The Mac app is ad-hoc signed only.
+</details>
+
+<details>
+<summary><b>Both apps agree</b></summary>
+
+`shared/fixtures/parity_cases.json` is one table of rules: how percentages round, how times are written, when data counts as stale, how the forecast is worded. Both the Rust tests and the Swift tests check it, so the two apps can't drift apart. Change a rule there first, then in both apps.
+</details>
+
+<details>
+<summary><b>Further reading</b></summary>
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): architecture, design decisions, gotchas and change history
+- [rust/PLAN.md](rust/PLAN.md): the Rust port's plan, measurements and lessons
+- [docs/MACOS.md](docs/MACOS.md): the Mac app's design, sign-in and status
+- [docs/MACOS_TESTING.md](docs/MACOS_TESTING.md): the hands-on Mac test checklist
+- [CLAUDE.md](CLAUDE.md): short notes for coding agents
+</details>
+
+---
 
 ## Project layout
+
 ```
-rust/                     the Windows app (native Rust)
-macos/                    the macOS app (Swift, menu bar); see docs/MACOS.md
-shared/fixtures/          test cases both apps must pass (parity_cases.json)
-.github/workflows/        CI: windows.yml, macos.yml (DMG on version tags)
-  src/main.rs             entry: single instance, --demo / --install / --uninstall
-  src/app.rs              windows, 1 s tick, menus, card wiring
-  src/model.rs            view model: freshness, forecast, timeline (pure, tested)
-  src/data/               Anthropic limits (curl), history + forecast, log scanner
-  src/ui/                 Direct2D drawing: pill, card, activity + settings, theme, animation
-  src/tray.rs, taskbar.rs tray icon + notifications, taskbar button + progress
-  src/alerts.rs           threshold / reset / pace alerts
-  src/install.rs          self-installer
-  PLAN.md                 port plan, measurements, lessons
-Install.bat / install.py  Python version setup (.venv, shortcuts, autostart)
-claude_usage_widget.pyw   Python version entry point
-cuw/                      Python version (pywebview + HTML/CSS)
-tests/                    Python unit tests
-assets/app.ico            app icon (also compiled into the .exe)
-assets/make_icon.py       draws app.ico at every size (run it after changing the design)
-docs/ARCHITECTURE.md      full architecture + project context
-CLAUDE.md                 short notes for coding agents
+rust/                 Windows app (native Rust): the one that gets installed
+  src/main.rs           entry point: single instance, --demo, --install, --uninstall
+  src/app.rs            windows, timing, menus, card wiring
+  src/model.rs          what's shown: freshness, forecast, timeline (pure, tested)
+  src/data/             usage requests, history and forecast, Claude Code log scanner
+  src/ui/               Direct2D drawing: pill, card, settings, theme, animation
+  src/alerts.rs         threshold, reset and pace alerts
+  src/install.rs        the self-installer
+macos/                macOS menu bar app (Swift)
+  Sources/UsageCore/    shared logic, ported from rust/src/model.rs and data/
+  Sources/ClaudeUsageWidget/   the app: menu bar, popover, settings, sign-in
+  scripts/              build the .app, the DMG and the icon
+shared/fixtures/      rules both apps are tested against
+cuw/                  original Python version (fallback)
+tests/                Python unit tests
+assets/               app icon
+docs/                 architecture, macOS notes, test checklist, images
+.github/workflows/    CI for Windows and macOS
 ```
+
+<p align="center"><sub>Screenshots use demo numbers and made-up activity.</sub></p>
