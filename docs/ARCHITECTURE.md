@@ -749,3 +749,8 @@ The user chose a fully native rewrite: Direct2D + DirectComposition, real Window
 - **Unaffected:** the tray icon and alerts keep working while it's hidden. Opening the card brings the pill back.
 - **Implementation:** `usage_check` + `apply_visibility` in `rust/src/app.rs`; `is_claude_window` in `winutil.rs` (unit-tested).
 
+### macOS menu bar app (2026-12-01, branch `macos-port`)
+- **New:** `macos/`, a native Swift app (SwiftUI `MenuBarExtra` + AppKit, no dependencies, macOS 14+, universal). Details, decisions and status: [MACOS.md](MACOS.md).
+- **Shared logic, tested twice:** `macos/Sources/UsageCore` ports `model.rs` and `data/*`. `shared/fixtures/parity_cases.json` is checked by both `rust/src/parity_tests.rs` (new, test-only) and the Swift tests.
+- **Sign-in is read-only on the Mac:** the Keychain item `Claude Code-credentials` (via `/usr/bin/security`), then `~/.claude/.credentials.json`. Unlike Windows, it never renews the token.
+- **CI added:** `.github/workflows/windows.yml` (tests + exe) and `macos.yml` (tests + unsigned DMG). Both attach to the GitHub Release on a `v*` tag. The Windows app itself is unchanged.

@@ -5,6 +5,7 @@ It's a frosted-glass pill above the taskbar, plus a details card with rings or b
 **The installed app is the native Rust version in `rust/`** (Direct2D + DirectComposition + Win32 via the `windows` crate). Read `rust/PLAN.md` before changing it.
 The original Python 3.14 + pywebview (WebView2) version in `cuw/` is kept as a fallback, and `Install.bat` switches back to it. Both share `%APPDATA%\ClaudeUsageWidget\`.
 It's personal use for one user (Claude Pro, mostly Claude Code).
+**A native macOS menu bar version is in `macos/`** (Swift, SwiftUI + AppKit, no dependencies). Read `docs/MACOS.md` before changing it.
 
 **Read `docs/ARCHITECTURE.md` before non-trivial changes.** It has:
 - the full feature list
@@ -26,6 +27,8 @@ It's personal use for one user (Claude Pro, mostly Claude Code).
   - Run: `.venv\Scripts\pythonw.exe claude_usage_widget.pyw` (add `--demo`)
   - Tests: `.venv\Scripts\python.exe -m unittest discover -s tests -v`
   - Install / switch back: `Install.bat`
+- **macOS (on a Mac):** `cd macos && swift test`; `swift run ClaudeUsageWidget --demo`; `--diagnose` checks the real sign-in with one request; `bash scripts/build_app.sh <ver> && bash scripts/make_dmg.sh <ver>`. CI: `.github/workflows/macos.yml` (DMG attached on `v*` tags).
+- **Shared parity table:** `shared/fixtures/parity_cases.json` is checked by `rust/src/parity_tests.rs` and `macos/Tests/UsageCoreTests/ParityTests.swift`. Change a formatting or honesty rule there first, then in both apps.
 - **Stop it:** right-click the pill → Quit, or the tray icon → Quit.
 - **Logs:** `%APPDATA%\ClaudeUsageWidget\widget.log`. Rust lines end in `[rust]`.
 - **Network tests:** `python rust\scripts\mock_network_test.py <exe>` (a local mock server). It uses the test-only overrides `CUW_DATA_DIR`, `CUW_CREDS_PATH`, `CUW_USAGE_URL` and `CUW_TOKEN_URL`; `CUW_TEST_CRASH=1` crashes the UI thread 5 s in. `CUW_IDLE_HIDE=<s>` shortens the 5-minute hide delay, and `CUW_PROJECTS_DIR` reads Claude Code logs from another folder: this session's own logs otherwise keep Claude Code counting as working. Never test sign-in renewal against the real endpoint: refresh tokens rotate and Claude Code could be signed out.
@@ -40,6 +43,7 @@ It's personal use for one user (Claude Pro, mostly Claude Code).
 - `cuw/winutil.py`: Win32 via ctypes. Placement, glass capture (GDI), autostart, `NativeHost` (taskbar button, progress, menus).
 - `cuw/web/`: `pill.html`, `card.html`, `glass.css` (no framework, no build step).
 - `install.py` / `Install.bat`: app install. `tests/`: unit tests.
+- `macos/`: macOS menu bar app. `Sources/UsageCore` is the pure logic ported from `rust/src/{model.rs,data/*}`; `Sources/ClaudeUsageWidget` is the app. The Mac app only *reads* Claude Code's sign-in (Keychain item `Claude Code-credentials`, then the credentials file) and never refreshes it.
 - `rust/`: native Rust port at feature parity (branch `rust-port`). Read `rust/PLAN.md` first. Build with `cargo build --release`, run `--demo`, test with `cargo test`; `--install` makes it the installed app (Install.bat switches back to Python).
   - When testing, back up `config.json`/`state.json` with `Copy-Item`, never PowerShell `Set-Content -Encoding utf8` (a BOM makes the Python app reset settings).
 
