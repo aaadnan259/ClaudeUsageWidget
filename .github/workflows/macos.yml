@@ -1,0 +1,88 @@
+# macOS app: test, build a universal .app, package an unsigned DMG.
+# On a version tag (v1.2.3) the DMG is attached to that GitHub Release.
+# Needs no Apple Developer account, certificates or secrets: the app is ad-hoc signed
+# only, and NOT notarized. See docs/MACOS.md.
+name: macOS
+
+on:
+  push:
+    branches: [main, macos-port]
+    tags: ['v*']          # path filters don't apply to tag pushes
+    paths:
+      - 'macos/**'
+      - 'shared/**'
+      - '.github/workflows/macos.yml'
+  pull_request:
+    paths:
+      - 'macos/**'
+      - 'shared/**'
+      - '.github/workflows/macos.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write         # only used to attach the DMG to a release on tag pushes
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+          swift --version
+
+      - name: Unit tests
+        working-directory: macos
+        run: swift test
+
+      - name: Version
+        id: v
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; else V="0.0.0"; fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+
+      - name: Build app (universal)
+        run: bash macos/scripts/build_app.sh "${{ steps.v.outputs.version }}"
+
+      - name: Smoke test
+        run: |
+          APP=macos/build/ClaudeUsageWidget.app/Contents/MacOS/ClaudeUsageWidget
+          test "$("$APP" --version)" = "${{ steps.v.outputs.version }}"
+          # the Intel slice too, through Rosetta when it's available on the runner
+          arch -x86_64 "$APP" --version || echo "Rosetta not available; Intel slice not run"
+          # no sign-in on the runner: diagnostics must say so cleanly (exit 2), not crash
+          set +e
+          HOME="$RUNNER_TEMP/empty-home" CUW_CREDS_PATH="$RUNNER_TEMP/none.json" "$APP" --diagnose
+          code=$?
+          set -e
+          test "$code" = "2"
+
+      - name: Package DMG
+        run: bash macos/scripts/make_dmg.sh "${{ steps.v.outputs.version }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClaudeUsageWidget-macOS-${{ steps.v.outputs.version }}
+          path: |
+            macos/build/*.dmg
+            macos/build/*.sha256
+          if-no-files-found: error
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="$GITHUB_REF_NAME"
+          # the Windows workflow may have created the release already
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --title "Claude Usage Widget $TAG" --notes-file macos/Resources/RELEASE_NOTES.md || true
+          gh release upload "$TAG" macos/build/*.dmg macos/build/*.sha256 --clobber
