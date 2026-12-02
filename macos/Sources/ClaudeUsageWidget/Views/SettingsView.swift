@@ -38,6 +38,7 @@ struct SettingsView: View {
         .frame(width: 460)
         .fixedSize(horizontal: false, vertical: true)
         .preferredColorScheme(store.settings.theme.colorScheme)
+        .background(WindowAppearance(theme: store.settings.theme))
     }
 
     private var signInText: String {

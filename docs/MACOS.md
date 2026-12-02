@@ -22,7 +22,7 @@ It lives in `macos/`. The Windows app (`rust/`) is unchanged.
 
 You only do this once per version. **Don't** turn Gatekeeper off for the whole Mac, and you don't need any Terminal commands.
 
-**Sign-in.** The widget uses Claude Code's existing sign-in. If you haven't already: run `claude` in Terminal, then `/login`. macOS may then ask whether **"security" may access "Claude Code-credentials"** in your Keychain: see [Authentication](#authentication) for what that is. Choose **Always Allow** to not be asked again, or **Deny** to stop the widget reading it.
+**Sign-in.** The widget uses Claude Code's existing sign-in. If you haven't already: run `claude` in Terminal, then `/login`. Signing in only through the Claude desktop app's Code tab isn't enough: on the test Mac that left a Keychain item with no usable access token, and `claude` → `/login` in Terminal fixed it. macOS may then ask whether **"security" may access "Claude Code-credentials"** in your Keychain: see [Authentication](#authentication) for what that is. Choose **Always Allow** to not be asked again, or **Deny** to stop the widget reading it.
 
 To check everything from Terminal without opening the UI:
 ```
@@ -48,18 +48,16 @@ Work is split into phases (see [Roadmap](#roadmap)). **Phases 1 and 2 plus the m
 | Details: timeline chart, activity tiles, heatmap; alerts; launch at login | Phase 5 (the logic is already in `UsageCore` and tested) |
 
 ### Verified vs. not verified
-The code was written on Windows, where Swift for macOS can't be compiled or run. **Nothing in `macos/` has been compiled yet.** What *was* verified:
+The code is written on Windows. It's compiled and unit-tested by the `macOS` workflow (macos-15 runner), and the CI DMG was tested by hand on an **Intel Mac, macOS 15.7.9** (2026-12-01; see [MACOS_TESTING.md](MACOS_TESTING.md)):
+- **Passed on the Intel Mac:** universal/ad-hoc/quarantine checks; Gatekeeper "Open Anyway"; reading the Keychain sign-in (after `claude` → `/login` in Terminal) and `--diagnose` matching Claude Code's own numbers; settings saved to `config.json`; the warn, crit and stale demos; menu bar in Light and Dark; offline (retries at 10/20/40/80 s, then recovered by itself); expired sign-in sends nothing; sleep/wake refresh.
+- **Found and fixed afterwards (needs a retest):** the Light theme didn't reach the popover window on a Dark-mode Mac (the theme is now applied to the window itself); no log line said why a dead token wasn't sent; `--diagnose` mentioned the Keychain even with `CUW_CREDS_PATH`. A second `HTTP 401` came 4½ minutes after the first in the rejected-token test; only **Refresh** (or a second copy of the app) can send a held token again, so the log now records "refresh requested" to tell which.
+- **Not yet tested:** Keychain **Deny**; the refresh spinner and 20 s throttle; macOS 14; a physical Apple Silicon Mac.
+
+Earlier checks that still hold:
 - The shared test table (`shared/fixtures/parity_cases.json`) passes against the **Rust reference** (`cargo test`, 40 tests). The Swift tests check the same table, so once they pass on a Mac, the two implementations agree on formatting, freshness, verdicts, parsing, backoff and the forecast slope.
 - The Windows app's behaviour is unchanged: the only Rust change is a test-only module (`rust/src/parity_tests.rs`).
 
-Still to verify, on a Mac or in CI (the `macOS` workflow does the first four automatically):
-1. `swift test` passes.
-2. The universal build links and the bundle is valid (`codesign --verify`, `lipo -info`).
-3. `--version` runs on arm64, and on x86_64 under Rosetta.
-4. The DMG is produced.
-5. **On a real Mac with Claude Code signed in:** `--diagnose` finds the Keychain item and fetches usage. Whether macOS shows a Keychain prompt, and the exit status `security` returns on **Deny** (assumed 51 or 128; anything else is reported as a generic Keychain failure).
-6. The popover look in dark and light, menu bar legibility, sleep/wake refresh, first-launch Gatekeeper flow on macOS 14 and 15.
-7. An Intel Mac, if Intel support is to be claimed beyond "builds and starts".
+Still open: the exit status `security` returns on **Keychain Deny** (assumed 51 or 128; anything else is reported as a generic Keychain failure), the popover in Light after the fix, and Gatekeeper on macOS 14.
 
 **Physical test checklist (Intel Mac):** [MACOS_TESTING.md](MACOS_TESTING.md).
 
@@ -112,7 +110,7 @@ Demo switches, as on Windows: `CUW_DEMO_OFFLINE=1` (goes stale after 25 s), `CUW
 | Signing | Ad-hoc only, no notarization | No paid Apple account; ad-hoc keeps the bundle consistent so Apple Silicon will run it |
 
 ## Authentication
-**What Claude Code does on macOS.** Several third-party tools ([ai-usagebar](https://docs.rs/crate/ai-usagebar/0.20.0/source/src/anthropic/keychain.rs), [claude-usage](https://docs.rs/crate/claude-usage/0.2.3/source/src/credentials/macos.rs)) and [anthropics/claude-code#9403](https://github.com/anthropics/claude-code/issues/9403) report that Claude Code on macOS stores its OAuth sign-in in the **login Keychain** as a generic password, service **`Claude Code-credentials`**. The secret is the same JSON as `~/.claude/.credentials.json` on Windows/Linux: `{"claudeAiOauth": {"accessToken", "refreshToken", "expiresAt", "subscriptionType", …}}`. **Anthropic doesn't document this**, and it hasn't yet been confirmed on a Mac for this project (step 5 above).
+**What Claude Code does on macOS.** Several third-party tools ([ai-usagebar](https://docs.rs/crate/ai-usagebar/0.20.0/source/src/anthropic/keychain.rs), [claude-usage](https://docs.rs/crate/claude-usage/0.2.3/source/src/credentials/macos.rs)) and [anthropics/claude-code#9403](https://github.com/anthropics/claude-code/issues/9403) report that Claude Code on macOS stores its OAuth sign-in in the **login Keychain** as a generic password, service **`Claude Code-credentials`**. The secret is the same JSON as `~/.claude/.credentials.json` on Windows/Linux: `{"claudeAiOauth": {"accessToken", "refreshToken", "expiresAt", "subscriptionType", …}}`. **Anthropic doesn't document this.** Confirmed for this project on an Intel Mac (macOS 15.7.9) after signing in with `claude` → `/login` in Terminal. Signing in only through the Claude desktop app's Code tab left the item without a usable access token.
 
 **What the widget does:**
 1. Reads that Keychain item with Apple's `/usr/bin/security find-generic-password -s "Claude Code-credentials" -w`. The secret comes back over a pipe: it is never on a command line, in the log or on disk.

@@ -31,6 +31,7 @@ struct ClaudeUsageApp: App {
         MenuBarExtra {
             PopoverView(store: store)
                 .preferredColorScheme(store.settings.theme.colorScheme)
+                .background(WindowAppearance(theme: store.settings.theme))
         } label: {
             MenuBarLabel(store: store)
         }

@@ -76,6 +76,7 @@ final class UsageStore: ObservableObject {
     // MARK: - user actions
 
     func refreshNow() {
+        Log.info("refresh requested")
         keychainRetryAfter = 0 // an explicit refresh may ask the Keychain again
         rejectedUntil = 0      // ...and retry a token the API rejected
         wakeRequested = true
@@ -182,6 +183,10 @@ final class UsageStore: ObservableObject {
         }
         guard var c = creds else { return }
         if c.isExpired(now: now) || (c.accessToken == rejectedToken && now < rejectedUntil) {
+            if snapshot.status != .expired { // once per episode, not every interval
+                Log.warn(c.isExpired(now: now) ? "sign-in expired; not sending it (run `claude` to renew)"
+                                               : "sign-in was rejected; not sending it again until it changes, Refresh, or 30 min")
+            }
             setStatus(.expired, "Sign-in expired")
             return // don't send a token we know is dead
         }
@@ -216,6 +221,7 @@ final class UsageStore: ObservableObject {
                 cachedCreds = nil
                 rejectedToken = c.accessToken
                 rejectedUntil = epochNow() + 1800
+                Log.info("holding the rejected sign-in until Claude Code replaces it, Refresh, or 30 min")
             }
             if code == 429 { backoff = UsageAPI.nextBackoff(backoff) }
         case .failure(.unexpected(let e)):

@@ -43,7 +43,7 @@ enum CredentialReader {
             switch readKeychain() {
             case .found(let data):
                 if let c = OAuthCredentials.parse(data) { return Result(credentials: c, source: .keychain) }
-                keychainProblem = "The Keychain sign-in has no access token"
+                keychainProblem = "The Keychain sign-in has no access token. Run `claude` in Terminal and sign in with /login."
             case .notFound:
                 break
             case .denied:

@@ -30,7 +30,11 @@ enum Diagnostics {
         line("Claude Code folder: \(Paths.claudeDir.path)")
         line("")
         line("1. Sign-in")
-        line("   Looking in the login Keychain (service \"\(CredentialReader.keychainService)\"). If macOS asks, that's the Keychain asking.")
+        if let p = ProcessInfo.processInfo.environment["CUW_CREDS_PATH"], !p.isEmpty {
+            line("   Test override CUW_CREDS_PATH: reading \(p) (the Keychain is skipped).")
+        } else {
+            line("   Looking in the login Keychain (service \"\(CredentialReader.keychainService)\"). If macOS asks, that's the Keychain asking.")
+        }
         let r = CredentialReader.read()
         guard let c = r.credentials else {
             line("   Not found. \(r.problem ?? "No Keychain item and no ~/.claude/.credentials.json.")")

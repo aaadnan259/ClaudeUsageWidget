@@ -14,7 +14,7 @@ uname -m
 - `ProductVersion` must be **14.0 or later**. The app won't open on macOS 13 or older: stop and tell me.
 - `uname -m` should print `x86_64` (Intel).
 
-Claude Code must be installed and signed in on this Mac. Check with `claude` in Terminal; if it asks you to log in, run `/login` and finish that first, then type `/exit`.
+Claude Code must be installed and signed in on this Mac. Check with `claude` in Terminal; if it asks you to log in, run `/login` and finish that first, then type `/exit`. Being signed in to the Claude desktop app's Code tab isn't enough: the first test Mac still needed `claude` → `/login` in Terminal.
 
 ## 1. Download the DMG (no release needed)
 The DMG is a **GitHub Actions artifact** from the `macos-port` branch. You must be signed in to GitHub.
