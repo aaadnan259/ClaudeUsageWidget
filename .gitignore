@@ -11,3 +11,8 @@ Thumbs.db
 
 # Rust build output
 rust/target/
+
+# macOS app (SwiftPM build output)
+macos/.build/
+macos/build/
+macos/.swiftpm/

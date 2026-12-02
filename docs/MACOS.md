@@ -1,0 +1,176 @@
+# Claude Usage Widget for macOS
+
+A native menu bar app (Swift, SwiftUI + AppKit) that shows the same two numbers as the Windows widget: the **5-hour session %** and the **weekly %**, with reset times, a pace forecast and honest freshness.
+It lives in `macos/`. The Windows app (`rust/`) is unchanged.
+
+- [Install](#install-from-a-release)
+- [Status: what works, what's verified](#status)
+- [Architecture assessment](#architecture-assessment) (Phase 1)
+- [Authentication](#authentication) (the main technical risk)
+- [Undocumented endpoint](#reliance-on-an-undocumented-endpoint)
+- [Build, test and release](#build-test-and-release)
+- [Roadmap](#roadmap)
+
+## Install from a release
+1. Download `ClaudeUsageWidget-vX.Y.Z-macOS-universal.dmg` from [Releases](https://github.com/aaadnan259/ClaudeUsageWidget/releases). One file covers Apple Silicon and Intel; it needs macOS 14 (Sonoma) or later.
+2. Open the DMG and drag **ClaudeUsageWidget** onto **Applications**.
+3. Open it from Applications.
+
+**First launch.** The app is **not signed with an Apple Developer ID and not notarized** (that needs a paid Apple membership). So the first time, macOS says it can't verify the developer. This is expected. To open it:
+- **macOS 15 Sequoia and later:** try to open it once and dismiss the warning. Then go to **System Settings → Privacy & Security**, scroll to the message about ClaudeUsageWidget, click **Open Anyway** and confirm with your password or Touch ID.
+- **macOS 14 Sonoma:** Control-click the app in Applications → **Open** → **Open**. "Open Anyway" in Privacy & Security works too.
+
+You only do this once per version. **Don't** turn Gatekeeper off for the whole Mac, and you don't need any Terminal commands.
+
+**Sign-in.** The widget uses Claude Code's existing sign-in. If you haven't already: run `claude` in Terminal, then `/login`. Signing in only through the Claude desktop app's Code tab isn't enough: on the test Mac that left a Keychain item with no usable access token, and `claude` → `/login` in Terminal fixed it. macOS may then ask whether **"security" may access "Claude Code-credentials"** in your Keychain: see [Authentication](#authentication) for what that is. Choose **Always Allow** to not be asked again, or **Deny** to stop the widget reading it.
+
+To check everything from Terminal without opening the UI:
+```
+/Applications/ClaudeUsageWidget.app/Contents/MacOS/ClaudeUsageWidget --diagnose
+```
+It reports where the sign-in was found (never the token), whether it has expired, and the session and weekly numbers from one request.
+
+**Uninstall:** quit it (popover → ⋯ → Quit), delete it from Applications, and optionally delete `~/Library/Application Support/ClaudeUsageWidget/`.
+
+## Status
+Work is split into phases (see [Roadmap](#roadmap)). **Phases 1 and 2 plus the menu bar part of Phase 3** are written:
+
+| Piece | State |
+|---|---|
+| `UsageCore`: parsing, freshness, forecast, timeline, history, activity scanner, settings | Written, unit tests ported from Rust + the shared parity table |
+| Sign-in (Keychain → file), read-only | Written |
+| Usage client (URLSession), polling loop with the Windows scheduling rules | Written |
+| Menu bar ring + %, popover (rings, forecast, freshness, refresh, settings, quit) | Written |
+| Settings window | Written (refresh interval, weekly in menu bar, per-model limits, theme) |
+| `--diagnose`, `--demo`, `--version` | Written |
+| Universal `.app`, unsigned DMG, GitHub Actions release | Written |
+| Floating pill (NSPanel) | Phase 4 |
+| Details: timeline chart, activity tiles, heatmap; alerts; launch at login | Phase 5 (the logic is already in `UsageCore` and tested) |
+
+### Verified vs. not verified
+The code is written on Windows. It's compiled and unit-tested by the `macOS` workflow (macos-15 runner), and the CI DMG was tested by hand on an **Intel Mac, macOS 15.7.9** (2026-12-01; see [MACOS_TESTING.md](MACOS_TESTING.md)):
+- **Passed on the Intel Mac:** universal/ad-hoc/quarantine checks; Gatekeeper "Open Anyway"; reading the Keychain sign-in (after `claude` → `/login` in Terminal) and `--diagnose` matching Claude Code's own numbers; settings saved to `config.json`; the warn, crit and stale demos; menu bar in Light and Dark; offline (retries at 10/20/40/80 s, then recovered by itself); expired sign-in sends nothing; sleep/wake refresh.
+- **Found, fixed and retested (commit `309e9c9`):** Light and Dark now reach the popover and Settings windows, and Match System follows the Mac; the log says why an expired or rejected sign-in isn't sent; `--diagnose` names the `CUW_CREDS_PATH` override. The rejected-token test sent exactly one request in 5½ minutes (the earlier second `HTTP 401` wasn't reproduced; most likely a Refresh click).
+- **Fixed after the retest, checked on the Mac (commit `8966393`):** a Refresh click while a request was already out sent a second request 20 s later. Early refreshes are now logged (`early refresh deferred` / `ignored: rate-limited` / `request sent`). On the Mac, a double-click gave one request, and a click 6 s after a request was deferred to keep the 20 s gap.
+- **Not yet tested:** Keychain **Deny** (the test Mac never showed a Keychain dialog: `security` was already trusted for the item); the refresh spinner; macOS 14; a physical Apple Silicon Mac.
+
+Earlier checks that still hold:
+- The shared test table (`shared/fixtures/parity_cases.json`) passes against the **Rust reference** (`cargo test`, 40 tests). The Swift tests check the same table, so once they pass on a Mac, the two implementations agree on formatting, freshness, verdicts, parsing, backoff and the forecast slope.
+- The Windows app's behaviour is unchanged: the only Rust change is a test-only module (`rust/src/parity_tests.rs`).
+
+Still open: the exit status `security` returns on **Keychain Deny** (assumed 51 or 128; anything else is reported as a generic Keychain failure), and Gatekeeper on macOS 14.
+
+**Physical test checklist (Intel Mac):** [MACOS_TESTING.md](MACOS_TESTING.md).
+
+Commands for a Mac with Xcode (development only; testers don't need Xcode):
+```
+cd macos
+swift test
+swift run ClaudeUsageWidget --demo            # fake numbers, writes nothing
+swift run ClaudeUsageWidget --diagnose        # the real sign-in, one request
+bash scripts/build_app.sh 0.1.0 && bash scripts/make_dmg.sh 0.1.0
+open build/ClaudeUsageWidget.app
+```
+Demo switches, as on Windows: `CUW_DEMO_OFFLINE=1` (goes stale after 25 s), `CUW_DEMO_STILL=1`, `CUW_DEMO_SCENARIO=warn|crit`.
+
+## Architecture assessment
+*Phase 1, from reading the source (2026-12-01).*
+
+**The current app is the native Rust one** (`rust/`, Direct2D + DirectComposition + Win32). The Python app (`cuw/`) is a fallback. There were no CI workflows or GitHub Releases before this work; Windows users build from source.
+
+**What's portable.** About 1,800 lines of the Rust app are pure logic with 33 unit tests:
+
+| Rust file | What it does | Mac |
+|---|---|---|
+| `model.rs` | `fmt_*`, `display_pct`, `freshness`, `forecast_verdict`, `build_model`, `build_timeline` | Ported to `UsageCore/{Format,Model}.swift` |
+| `data/mod.rs` | `parse_iso`, `reset_key`, window names | `UsageCore/{Time,Limits}.swift` |
+| `data/fetch.rs` | response parsing, HTTP status texts, 429 backoff, offline retry, the poll loop | Parsing and policy → `UsageCore/Limits.swift`; loop → `UsageStore.swift` |
+| `data/history.rs` | `history.jsonl`, series, least-squares ETA, last week's peak | `UsageCore/History.swift` (same line format) |
+| `data/logs.rs` | incremental transcript scanner | `UsageCore/ActivityScanner.swift` |
+| `config.rs` | config.json with type-checked defaults | `UsageCore/Settings.swift` |
+| `alerts.rs` | 75/90, reset and pace alerts | Phase 5 |
+
+**What's Windows-only** (not ported, replaced by native Mac equivalents): `ui/*` (Direct2D drawing) → SwiftUI; `tray.rs`, `taskbar.rs` → `MenuBarExtra`; `winutil.rs` (placement, fullscreen, autostart, foreground window) → AppKit/`SMAppService` in later phases; `install.rs` → drag-to-Applications; HTTP through `curl.exe` → `URLSession`.
+
+**Keeping the two in step.** Rust is the behavioural reference. `shared/fixtures/parity_cases.json` holds input/expected pairs for every honesty rule; `rust/src/parity_tests.rs` and `macos/Tests/UsageCoreTests/ParityTests.swift` both check it. A change to a rule should change that table first.
+
+**Data on the Mac** (`~/Library/Application Support/ClaudeUsageWidget/`): `config.json` (same key names as Windows where the meaning is the same; written as UTF-8 without BOM), `history.jsonl` (same line format), `widget.log` (lines end in `[macos]`, rotated at 512 KB). Nothing secret is stored there.
+
+**Claude Code activity.** Claude Code writes transcripts to `~/.claude/projects/**/*.jsonl` on macOS as on Windows (`$CLAUDE_CONFIG_DIR/projects` if that's set). The scanner keeps the Rust rules: appended bytes only, partial last lines held back, de-duplication by `(message.id, requestId)`, input + output + cache-write tokens, a 29-day window.
+
+### Design decisions (macOS)
+| Topic | Choice | Why |
+|---|---|---|
+| Language/UI | Swift 5 mode, SwiftUI `MenuBarExtra(.window)` + AppKit where needed | Native, no dependencies; tools-version 5.9 builds on Xcode 15 and 16 |
+| Dependencies | **None** | Foundation, SwiftUI, AppKit only |
+| Primary UI | Menu bar ring + session %, popover with two rings | The Mac convention for glanceable status; the floating pill comes later as an option |
+| Menu bar icon | Template (monochrome) ring normally; amber/red arc from 75/90%; grey ring + amber dot when stale | Follows the menu bar's light/dark tint; never lets old numbers look live |
+| Theme | Dark by default, Light, or Match System | The requested visual direction, with a choice |
+| Sign-in | Read-only; never refreshes | See below |
+| Binary | One universal (arm64 + x86_64) build | No dependencies, so a universal build is reliable; one download for everyone |
+| Signing | Ad-hoc only, no notarization | No paid Apple account; ad-hoc keeps the bundle consistent so Apple Silicon will run it |
+
+## Authentication
+**What Claude Code does on macOS.** Several third-party tools ([ai-usagebar](https://docs.rs/crate/ai-usagebar/0.20.0/source/src/anthropic/keychain.rs), [claude-usage](https://docs.rs/crate/claude-usage/0.2.3/source/src/credentials/macos.rs)) and [anthropics/claude-code#9403](https://github.com/anthropics/claude-code/issues/9403) report that Claude Code on macOS stores its OAuth sign-in in the **login Keychain** as a generic password, service **`Claude Code-credentials`**. The secret is the same JSON as `~/.claude/.credentials.json` on Windows/Linux: `{"claudeAiOauth": {"accessToken", "refreshToken", "expiresAt", "subscriptionType", …}}`. **Anthropic doesn't document this.** Confirmed for this project on an Intel Mac (macOS 15.7.9) after signing in with `claude` → `/login` in Terminal. Signing in only through the Claude desktop app's Code tab left the item without a usable access token.
+
+**What the widget does:**
+1. Reads that Keychain item with Apple's `/usr/bin/security find-generic-password -s "Claude Code-credentials" -w`. The secret comes back over a pipe: it is never on a command line, in the log or on disk.
+2. If there's no Keychain item, reads `~/.claude/.credentials.json` (or `$CLAUDE_CONFIG_DIR/.credentials.json`).
+3. Keeps the token in memory, and reads again only when it has expired or the API answers 401.
+
+**Why `security` rather than the Keychain API directly.** The item's access list trusts the tool that created it. Reading it with `SecItemCopyMatching` from this app would show a Keychain prompt, and because the app is only ad-hoc signed, **macOS would ask again after every update** (and possibly every time Claude Code rewrites the item). Going through the same Apple tool is the least intrusive route. If macOS does show a prompt, it's macOS asking, in its own dialog: the widget never asks for, sees or stores your password. **Deny** is respected: the widget then doesn't ask again for 30 minutes, or until you click Refresh.
+
+**Read-only, on purpose.** The Windows app renews an expired token itself and writes it back. The Mac app **never does**: refresh tokens rotate, so a second writer could leave Claude Code holding a dead token, and writing into Claude Code's Keychain item would interfere with it. When the token has expired, the widget shows the last numbers as stale with "Sign-in expired", doesn't send the dead token, and picks up the new one as soon as Claude Code renews it (running `claude` does that). *Trade-off:* if you don't use Claude Code for longer than the token lives, the widget goes stale until you next run it. Renewing in the widget would avoid that, at the risk above; that's a product decision, not made here.
+
+**What the widget never does:** ask for a Claude password, open a browser sign-in, store any credential of its own (so it has nothing of its own to put in the Keychain), log a token (`OAuthCredentials` redacts itself even when printed), or change Claude Code's files.
+
+Not handled yet: the per-config-directory variant `Claude Code-credentials-<hash>` that some sources mention for a custom `CLAUDE_CONFIG_DIR`. The file fallback still covers a custom directory that uses a credentials file.
+
+## Reliance on an undocumented endpoint
+`GET https://api.anthropic.com/api/oauth/usage` with `Authorization: Bearer <Claude Code token>` and `anthropic-beta: oauth-2025-04-20`. It's what Claude Code's `/usage` shows, and the Windows app has used it since v1. It **isn't a public API** and could change or disappear. Defences, shared with Windows:
+- Each window is read only if it's an object with a numeric `utilization` (a JSON `true` isn't a number); unknown keys are skipped.
+- A response with no known window is "Unexpected response", shown as stale with the last values, **never as 0%**. The log lists the keys it saw.
+- 401 → re-read the sign-in once, then "Sign-in expired". The rejected token isn't sent again until Claude Code replaces it, 30 minutes pass, or you press Refresh. 403 → "Access denied" (could be a network block). 429 → back off 120 → 240 → 480 → 900 s; manual refreshes are ignored meanwhile. No connection → retry after 10 / 20 / 40 / 80 s.
+- Polls every 2 minutes by default (configurable 1–10), never more often than every 20 s.
+
+## Build, test and release
+- **Tests:** `cd macos && swift test`. `ParityTests` checks the shared table; `ModelTests`, `HistoryTests`, `ActivityScannerTests`, `CredentialsTests` and `SettingsTests` port the Rust tests and add DST, partial-line, missing-folder, token-redaction and BOM checks.
+- **App bundle:** `bash macos/scripts/build_app.sh <version>` → `macos/build/ClaudeUsageWidget.app` (universal, ad-hoc signed, icon drawn by `scripts/make_icon.swift`).
+- **DMG:** `bash macos/scripts/make_dmg.sh <version>` → `macos/build/ClaudeUsageWidget-v<version>-macOS-universal.dmg` + `.sha256`.
+- **CI** (`.github/workflows/macos.yml`, `macos-15` runner): tests, build, smoke test (`--version` on both architectures, `--diagnose` with no sign-in must exit 2), DMG, artifact upload. **Pushing a tag `vX.Y.Z`** also attaches the DMG to a **draft** release for that tag; nothing is public until someone presses Publish on GitHub. CI also mounts the DMG and checks its contents, the ad-hoc signature, and that there is no Developer ID claim. No secrets or certificates are used.
+- **Windows CI** (`.github/workflows/windows.yml`): `cargo test`, release build, and on a tag attaches `ClaudeUsageWidget-vX.Y.Z-windows-x64.exe`. It's new: there was no Windows CI before, and the local build and `--install` flow are unchanged.
+- **CI permissions:** both workflows run their build with a read-only token. A separate `release` job, which runs only on `v*` tags, gets `contents: write`. The macOS and Windows release jobs share a concurrency group, so they can't create two drafts for one tag. Third-party actions in `windows.yml` are pinned to commits. CI also checks that both slices exist and target macOS 14.0 (`minos`), and that the bundle has no executable code besides the one binary.
+- A signed/notarized build, if ever wanted, should be a separate optional workflow; this one must keep working without secrets.
+
+Code layout:
+```
+macos/
+  Package.swift
+  Sources/UsageCore/          pure logic (Foundation only), unit-tested
+    Time.swift                parseISO, formatISO, resetKey
+    Format.swift              Fmt.* (durations, %, ETA, clock times)
+    Limits.swift              UsageWindow, LimitsSnapshot, UsageAPI (parse, statuses, backoff)
+    Credentials.swift         OAuthCredentials (parse, expiry, redacted description)
+    History.swift             history.jsonl, series, ETA, last week's peak
+    Model.swift               freshness, verdicts, buildModel, buildTimeline
+    ActivityScanner.swift     Claude Code transcripts
+    Settings.swift            Paths, AppSettings
+  Sources/ClaudeUsageWidget/  the app
+    App/ClaudeUsageApp.swift  entry (--version, --diagnose, --demo), MenuBarExtra, menu bar label
+    Services/                 UsageStore (poll loop), UsageClient (URLSession), CredentialReader, Log
+    Views/                    PopoverView (rings, forecast, footer), SettingsView, MenuBarIcon, Theme
+    Platform/Diagnostics.swift
+  Tests/UsageCoreTests/
+  Resources/                  Info.plist template, DMG install note
+  scripts/                    build_app.sh, make_dmg.sh, make_icon.swift
+shared/fixtures/parity_cases.json
+.github/RELEASE_NOTES.md       draft release text (both workflows)
+```
+
+## Roadmap
+1. **Assessment and proof** — done in code; the proof is `--diagnose` (needs a Mac run).
+2. **Core data layer** — done in code: `UsageCore`, sign-in, client, polling, persistence, tests.
+3. **Menu bar UI** — popover, rings, refresh, settings written; polish after seeing it on screen.
+4. **Floating pill** — an `NSPanel` (non-activating, can join all Spaces, hides over full-screen apps, remembers its position per display), opt-in.
+5. **Feature parity** — the 5-hour timeline (Swift Charts, actual vs. dashed projection), activity tiles and heatmap (wire up `ActivityScanner`), alerts via `UserNotifications` (port `alerts.rs`, same `state.json` shapes), launch at login via `SMAppService`.
+6. **Release** — test on Apple Silicon and Intel, sleep/wake, failures, a clean install; tag `v1.0.0`.

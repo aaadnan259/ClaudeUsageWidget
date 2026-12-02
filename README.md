@@ -1,4 +1,6 @@
-# Claude Usage Widget (Windows)
+# Claude Usage Widget (Windows and macOS)
+
+> **macOS:** a native menu bar version lives in [`macos/`](macos/). Download the DMG from [Releases](https://github.com/aaadnan259/ClaudeUsageWidget/releases) (macOS 14+, Apple Silicon and Intel). It isn't signed with an Apple Developer ID or notarized, so on first launch use **System Settings → Privacy & Security → Open Anyway**. Install steps, sign-in and status: [docs/MACOS.md](docs/MACOS.md). The rest of this README is about Windows.
 
 A frosted-glass widget above your taskbar that shows your Claude plan limits live: **Session** (5-hour) and **Weekly**. They're the same numbers as the Claude app's usage screen.
 Click it for the full card. The card has rings or bars, a pace forecast, a 5-hour timeline, Claude Code activity with a 4-week heatmap, and settings.
@@ -91,13 +93,17 @@ Measured on the development machine:
 
 ## Tests
 ```
-cd rust && cargo test                              (Rust: 33 tests)
+cd rust && cargo test                              (Rust: 40 tests, incl. the shared parity table)
+cd macos && swift test                             (macOS, on a Mac)
 .venv\Scripts\python.exe -m unittest discover -s tests -v   (Python version)
 ```
 
 ## Project layout
 ```
-rust/                     the app (native Rust)
+rust/                     the Windows app (native Rust)
+macos/                    the macOS app (Swift, menu bar); see docs/MACOS.md
+shared/fixtures/          test cases both apps must pass (parity_cases.json)
+.github/workflows/        CI: windows.yml, macos.yml (DMG on version tags)
   src/main.rs             entry: single instance, --demo / --install / --uninstall
   src/app.rs              windows, 1 s tick, menus, card wiring
   src/model.rs            view model: freshness, forecast, timeline (pure, tested)
