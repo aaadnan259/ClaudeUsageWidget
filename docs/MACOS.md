@@ -61,7 +61,9 @@ Still to verify, on a Mac or in CI (the `macOS` workflow does the first four aut
 6. The popover look in dark and light, menu bar legibility, sleep/wake refresh, first-launch Gatekeeper flow on macOS 14 and 15.
 7. An Intel Mac, if Intel support is to be claimed beyond "builds and starts".
 
-Commands for a Mac:
+**Physical test checklist (Intel Mac):** [MACOS_TESTING.md](MACOS_TESTING.md).
+
+Commands for a Mac with Xcode (development only; testers don't need Xcode):
 ```
 cd macos
 swift test
