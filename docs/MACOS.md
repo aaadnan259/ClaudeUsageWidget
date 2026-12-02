@@ -50,14 +50,15 @@ Work is split into phases (see [Roadmap](#roadmap)). **Phases 1 and 2 plus the m
 ### Verified vs. not verified
 The code is written on Windows. It's compiled and unit-tested by the `macOS` workflow (macos-15 runner), and the CI DMG was tested by hand on an **Intel Mac, macOS 15.7.9** (2026-12-01; see [MACOS_TESTING.md](MACOS_TESTING.md)):
 - **Passed on the Intel Mac:** universal/ad-hoc/quarantine checks; Gatekeeper "Open Anyway"; reading the Keychain sign-in (after `claude` → `/login` in Terminal) and `--diagnose` matching Claude Code's own numbers; settings saved to `config.json`; the warn, crit and stale demos; menu bar in Light and Dark; offline (retries at 10/20/40/80 s, then recovered by itself); expired sign-in sends nothing; sleep/wake refresh.
-- **Found and fixed afterwards (needs a retest):** the Light theme didn't reach the popover window on a Dark-mode Mac (the theme is now applied to the window itself); no log line said why a dead token wasn't sent; `--diagnose` mentioned the Keychain even with `CUW_CREDS_PATH`. A second `HTTP 401` came 4½ minutes after the first in the rejected-token test; only **Refresh** (or a second copy of the app) can send a held token again, so the log now records "refresh requested" to tell which.
-- **Not yet tested:** Keychain **Deny**; the refresh spinner and 20 s throttle; macOS 14; a physical Apple Silicon Mac.
+- **Found, fixed and retested (commit `309e9c9`):** Light and Dark now reach the popover and Settings windows, and Match System follows the Mac; the log says why an expired or rejected sign-in isn't sent; `--diagnose` names the `CUW_CREDS_PATH` override. The rejected-token test sent exactly one request in 5½ minutes (the earlier second `HTTP 401` wasn't reproduced; most likely a Refresh click).
+- **Fixed after the retest (needs a check):** a Refresh click while a request was already out sent a second request 20 s later. Early refreshes are now logged (`early refresh deferred` / `ignored: rate-limited` / `request sent`), so the 20 s throttle can be checked from `widget.log`.
+- **Not yet tested:** Keychain **Deny** (the test Mac never showed a Keychain dialog: `security` was already trusted for the item); the refresh spinner; macOS 14; a physical Apple Silicon Mac.
 
 Earlier checks that still hold:
 - The shared test table (`shared/fixtures/parity_cases.json`) passes against the **Rust reference** (`cargo test`, 40 tests). The Swift tests check the same table, so once they pass on a Mac, the two implementations agree on formatting, freshness, verdicts, parsing, backoff and the forecast slope.
 - The Windows app's behaviour is unchanged: the only Rust change is a test-only module (`rust/src/parity_tests.rs`).
 
-Still open: the exit status `security` returns on **Keychain Deny** (assumed 51 or 128; anything else is reported as a generic Keychain failure), the popover in Light after the fix, and Gatekeeper on macOS 14.
+Still open: the exit status `security` returns on **Keychain Deny** (assumed 51 or 128; anything else is reported as a generic Keychain failure), and Gatekeeper on macOS 14.
 
 **Physical test checklist (Intel Mac):** [MACOS_TESTING.md](MACOS_TESTING.md).
 

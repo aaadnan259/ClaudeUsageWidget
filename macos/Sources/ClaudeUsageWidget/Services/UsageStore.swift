@@ -105,11 +105,17 @@ final class UsageStore: ObservableObject {
     // MARK: - loop
 
     private func run() async {
+        var early = false // this poll was brought forward by Refresh, a wake or a reset
         while !Task.isCancelled {
             lastPoll = epochNow()
+            if early { Log.info("early refresh: request sent") }
             isRefreshing = true
             await pollOnce()
             isRefreshing = false
+            // A click (or wake) while that request was out is answered by it: don't
+            // send a second request 20 s later.
+            wakeRequested = false
+            early = false
             // A slow poll (Keychain prompt, timeouts) isn't a sleep: don't let the next
             // tick mistake it for one and fire a duplicate request.
             lastStep = epochNow()
@@ -122,9 +128,18 @@ final class UsageStore: ObservableObject {
                     // than the minimum gap after the last poll.
                     if backoff == 0 {
                         let gap = demo ? 1 : UsageAPI.minGap
-                        deadline = min(deadline, max(lastPoll + gap, epochNow()))
+                        let due = max(lastPoll + gap, epochNow())
+                        let wait = due - epochNow()
+                        if wait > 0.5 {
+                            Log.info("early refresh deferred \(Int(wait.rounded(.up)))s (at least \(Int(gap))s between requests)")
+                        }
+                        if due < deadline {
+                            deadline = due
+                            early = true
+                        }
                         continue
                     }
+                    Log.info("early refresh ignored: rate-limited")
                 }
                 // 1 s steps while the popover is open (live countdowns), else 5 s like the
                 // Windows app: short enough for wake and reset detection, fewer wake-ups.

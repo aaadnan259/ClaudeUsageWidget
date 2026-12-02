@@ -130,7 +130,11 @@ Reopen the real app from Applications. Click the menu bar item.
 7. **VoiceOver (optional):** ⌘F5, open the popover, move through it with VO-→. The rings read as "Session: 18% used. Resets in …" and the buttons as "Refresh now", "Settings", "More".
 
 ## 8. Manual refresh
-Open the popover, click **↻**. **Expected:** the icon spins briefly and the footer shows **Updated just now**. Clicking again within 20 s doesn't send another request (by design).
+Open the popover, click **↻**. **Expected:** the icon spins briefly and the footer shows **Updated just now**. Clicking again within 20 s doesn't send another request (by design). Check it in the log:
+```
+grep -E "refresh" ~/Library/Application\ Support/ClaudeUsageWidget/widget.log | tail -6
+```
+Each click logs `refresh requested`. A click within 20 s of the last request logs `early refresh deferred Ns`; a click while a request is already out is answered by that request. **Expected:** one `early refresh: request sent` per burst of clicks, never two within 20 s.
 
 ## 9. Sleep and wake
 1. Note the footer time, then **Apple menu → Sleep**. Wait at least **3 minutes**, then wake the Mac.
