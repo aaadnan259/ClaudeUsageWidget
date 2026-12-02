@@ -113,16 +113,19 @@ struct PopoverView: View {
                                value: store.isRefreshing)
             }
             .help("Refresh now")
+            .accessibilityLabel("Refresh now")
             Button {
                 NSApp.activate(ignoringOtherApps: true)
                 openSettings()
             } label: { Image(systemName: "gearshape") }
             .help("Settings")
+            .accessibilityLabel("Settings")
             Menu {
                 Button("Open Data Folder") { NSWorkspace.shared.open(Paths.dataDir) }
                 Divider()
                 Button("Quit Claude Usage Widget") { NSApp.terminate(nil) }
             } label: { Image(systemName: "ellipsis.circle") }
+            .accessibilityLabel("More")
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize()

@@ -129,7 +129,7 @@ Not handled yet: the per-config-directory variant `Claude Code-credentials-<hash
 `GET https://api.anthropic.com/api/oauth/usage` with `Authorization: Bearer <Claude Code token>` and `anthropic-beta: oauth-2025-04-20`. It's what Claude Code's `/usage` shows, and the Windows app has used it since v1. It **isn't a public API** and could change or disappear. Defences, shared with Windows:
 - Each window is read only if it's an object with a numeric `utilization` (a JSON `true` isn't a number); unknown keys are skipped.
 - A response with no known window is "Unexpected response", shown as stale with the last values, **never as 0%**. The log lists the keys it saw.
-- 401 → re-read the sign-in once, then "Sign-in expired". 403 → "Access denied" (could be a network block). 429 → back off 120 → 240 → 480 → 900 s; manual refreshes are ignored meanwhile. No connection → retry after 10 / 20 / 40 / 80 s.
+- 401 → re-read the sign-in once, then "Sign-in expired". The rejected token isn't sent again until Claude Code replaces it, 30 minutes pass, or you press Refresh. 403 → "Access denied" (could be a network block). 429 → back off 120 → 240 → 480 → 900 s; manual refreshes are ignored meanwhile. No connection → retry after 10 / 20 / 40 / 80 s.
 - Polls every 2 minutes by default (configurable 1–10), never more often than every 20 s.
 
 ## Build, test and release
@@ -138,6 +138,7 @@ Not handled yet: the per-config-directory variant `Claude Code-credentials-<hash
 - **DMG:** `bash macos/scripts/make_dmg.sh <version>` → `macos/build/ClaudeUsageWidget-v<version>-macOS-universal.dmg` + `.sha256`.
 - **CI** (`.github/workflows/macos.yml`, `macos-15` runner): tests, build, smoke test (`--version` on both architectures, `--diagnose` with no sign-in must exit 2), DMG, artifact upload. **Pushing a tag `vX.Y.Z`** also attaches the DMG to a **draft** release for that tag; nothing is public until someone presses Publish on GitHub. CI also mounts the DMG and checks its contents, the ad-hoc signature, and that there is no Developer ID claim. No secrets or certificates are used.
 - **Windows CI** (`.github/workflows/windows.yml`): `cargo test`, release build, and on a tag attaches `ClaudeUsageWidget-vX.Y.Z-windows-x64.exe`. It's new: there was no Windows CI before, and the local build and `--install` flow are unchanged.
+- **CI permissions:** both workflows run their build with a read-only token. A separate `release` job, which runs only on `v*` tags, gets `contents: write`. The macOS and Windows release jobs share a concurrency group, so they can't create two drafts for one tag. Third-party actions in `windows.yml` are pinned to commits. CI also checks that both slices exist and target macOS 14.0 (`minos`), and that the bundle has no executable code besides the one binary.
 - A signed/notarized build, if ever wanted, should be a separate optional workflow; this one must keep working without secrets.
 
 Code layout:
@@ -159,9 +160,10 @@ macos/
     Views/                    PopoverView (rings, forecast, footer), SettingsView, MenuBarIcon, Theme
     Platform/Diagnostics.swift
   Tests/UsageCoreTests/
-  Resources/                  Info.plist template, DMG install note, release notes
+  Resources/                  Info.plist template, DMG install note
   scripts/                    build_app.sh, make_dmg.sh, make_icon.swift
 shared/fixtures/parity_cases.json
+.github/RELEASE_NOTES.md       draft release text (both workflows)
 ```
 
 ## Roadmap

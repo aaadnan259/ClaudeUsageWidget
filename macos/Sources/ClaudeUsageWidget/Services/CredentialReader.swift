@@ -84,7 +84,7 @@ enum CredentialReader {
         p.arguments = ["find-generic-password", "-s", keychainService, "-w"]
         let out = Pipe()
         p.standardOutput = out
-        p.standardError = Pipe()
+        p.standardError = FileHandle.nullDevice // an unread pipe could fill and block the tool
         p.standardInput = FileHandle.nullDevice
         do { try p.run() } catch { return .failed("Couldn't run the Keychain tool") }
         // A Keychain prompt can wait for the user; give up after 2 minutes rather than hang.

@@ -31,7 +31,14 @@ final class UsageStore: ObservableObject {
     private var lastStep = epochNow()
     private var lastBuild: Double = 0
     private var resetRefreshed = Set<String>()
-    private var popoverOpen = false
+    /// Until when the popover counts as open (1 s rebuilds). Bounded, so a missed
+    /// onDisappear can't keep the app waking every second forever.
+    private var popoverOpenUntil: Double = 0
+    /// A token the API rejected (401) that Claude Code hasn't replaced yet: don't send
+    /// it again every interval. Retried after 30 minutes or on "Refresh now", in case
+    /// the 401 was a server hiccup. Memory only.
+    private var rejectedToken: String?
+    private var rejectedUntil: Double = 0
     private var loop: Task<Void, Never>?
     private let demoStart = epochNow()
 
@@ -70,6 +77,7 @@ final class UsageStore: ObservableObject {
 
     func refreshNow() {
         keychainRetryAfter = 0 // an explicit refresh may ask the Keychain again
+        rejectedUntil = 0      // ...and retry a token the API rejected
         wakeRequested = true
     }
 
@@ -85,11 +93,13 @@ final class UsageStore: ObservableObject {
     }
 
     func popoverDidOpen() {
-        popoverOpen = true
+        popoverOpenUntil = epochNow() + 300
         rebuild()
     }
 
-    func popoverDidClose() { popoverOpen = false }
+    func popoverDidClose() { popoverOpenUntil = 0 }
+
+    private var popoverOpen: Bool { epochNow() < popoverOpenUntil }
 
     // MARK: - loop
 
@@ -99,6 +109,9 @@ final class UsageStore: ObservableObject {
             isRefreshing = true
             await pollOnce()
             isRefreshing = false
+            // A slow poll (Keychain prompt, timeouts) isn't a sleep: don't let the next
+            // tick mistake it for one and fire a duplicate request.
+            lastStep = epochNow()
             rebuild()
             var deadline = epochNow() + nextWait()
             while epochNow() < deadline, !Task.isCancelled {
@@ -112,14 +125,16 @@ final class UsageStore: ObservableObject {
                         continue
                     }
                 }
-                let step = min(max(deadline - epochNow(), 0.05), 1)
+                // 1 s steps while the popover is open (live countdowns), else 5 s like the
+                // Windows app: short enough for wake and reset detection, fewer wake-ups.
+                let step = min(max(deadline - epochNow(), 0.05), popoverOpen ? 1 : 5)
                 try? await Task.sleep(nanoseconds: UInt64(step * 1_000_000_000))
                 tick()
             }
         }
     }
 
-    /// Runs about once a second while waiting: wake detection, the reset-boundary refresh,
+    /// Runs every 1–5 s while waiting: wake detection, the reset-boundary refresh,
     /// and model rebuilds (every second while the popover is open, else every 15 s).
     private func tick() {
         let t = epochNow()
@@ -166,10 +181,11 @@ final class UsageStore: ObservableObject {
             creds = await readCredentials()
         }
         guard var c = creds else { return }
-        if c.isExpired(now: now) {
+        if c.isExpired(now: now) || (c.accessToken == rejectedToken && now < rejectedUntil) {
             setStatus(.expired, "Sign-in expired")
             return // don't send a token we know is dead
         }
+        rejectedToken = nil
         var result = await client.fetch(token: c.accessToken)
         if case .failure(.http(401)) = result, let fresh = await readCredentials(), fresh.accessToken != c.accessToken {
             c = fresh
@@ -196,7 +212,11 @@ final class UsageStore: ObservableObject {
             Log.warn("usage HTTP \(code)")
             let (status, error) = UsageAPI.httpStatus(code)
             setStatus(status, error)
-            if code == 401 { cachedCreds = nil }
+            if code == 401 {
+                cachedCreds = nil
+                rejectedToken = c.accessToken
+                rejectedUntil = epochNow() + 1800
+            }
             if code == 429 { backoff = UsageAPI.nextBackoff(backoff) }
         case .failure(.unexpected(let e)):
             fails = 0
