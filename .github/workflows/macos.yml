@@ -31,7 +31,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Toolchain
         run: |
@@ -68,7 +68,28 @@ jobs:
       - name: Package DMG
         run: bash macos/scripts/make_dmg.sh "${{ steps.v.outputs.version }}"
 
-      - uses: actions/upload-artifact@v4
+      - name: Verify DMG contents
+        run: |
+          DMG=$(ls macos/build/*.dmg)
+          MNT=$(mktemp -d)
+          hdiutil attach "$DMG" -nobrowse -readonly -mountpoint "$MNT"
+          trap 'hdiutil detach "$MNT" -quiet' EXIT
+          ls -la "$MNT"
+          test -d "$MNT/ClaudeUsageWidget.app"
+          test "$(readlink "$MNT/Applications")" = "/Applications"
+          test -f "$MNT/How to install.txt"
+          test -f "$MNT/ClaudeUsageWidget.app/Contents/Resources/AppIcon.icns"
+          plutil -extract LSUIElement raw "$MNT/ClaudeUsageWidget.app/Contents/Info.plist" | grep -qx true
+          test "$(plutil -extract CFBundleShortVersionString raw "$MNT/ClaudeUsageWidget.app/Contents/Info.plist")" = "${{ steps.v.outputs.version }}"
+          codesign --verify --strict --verbose "$MNT/ClaudeUsageWidget.app"
+          # ad-hoc only: there must be no Developer ID authority (never claim a real signature)
+          if codesign -dvv "$MNT/ClaudeUsageWidget.app" 2>&1 | grep -q "Authority="; then
+            echo "unexpected signing authority: this build must be ad-hoc only"; exit 1
+          fi
+          codesign -dv "$MNT/ClaudeUsageWidget.app" 2>&1 | grep -E "Signature=adhoc|flags="
+          "$MNT/ClaudeUsageWidget.app/Contents/MacOS/ClaudeUsageWidget" --version
+
+      - uses: actions/upload-artifact@v5
         with:
           name: ClaudeUsageWidget-macOS-${{ steps.v.outputs.version }}
           path: |
@@ -76,7 +97,8 @@ jobs:
             macos/build/*.sha256
           if-no-files-found: error
 
-      - name: Attach to release
+      # Releases are created as DRAFTS: nothing is public until someone presses Publish.
+      - name: Attach to draft release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
@@ -84,5 +106,5 @@ jobs:
           TAG="$GITHUB_REF_NAME"
           # the Windows workflow may have created the release already
           gh release view "$TAG" >/dev/null 2>&1 || \
-            gh release create "$TAG" --title "Claude Usage Widget $TAG" --notes-file macos/Resources/RELEASE_NOTES.md || true
+            gh release create "$TAG" --draft --title "Claude Usage Widget $TAG" --notes-file macos/Resources/RELEASE_NOTES.md || true
           gh release upload "$TAG" macos/build/*.dmg macos/build/*.sha256 --clobber
