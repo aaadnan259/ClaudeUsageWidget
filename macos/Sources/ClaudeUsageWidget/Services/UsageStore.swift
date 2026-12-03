@@ -18,6 +18,10 @@ final class UsageStore: ObservableObject {
     @Published private(set) var settings: AppSettings
     @Published private(set) var isRefreshing = false
     @Published private(set) var credentialSource: CredentialReader.Source = .none
+    /// Claude Code activity from its local logs; nil until the first scan.
+    @Published private(set) var stats: ActivityScanner.Stats?
+    /// "rings" or "bars", kept in state.json as on Windows.
+    @Published private(set) var cardView: String
 
     let demo: Bool
     let history: History
@@ -40,6 +44,8 @@ final class UsageStore: ObservableObject {
     private var rejectedToken: String?
     private var rejectedUntil: Double = 0
     private var loop: Task<Void, Never>?
+    private var activity: Task<Void, Never>?
+    private let logs = LogReader()
     private let demoStart = epochNow()
 
     init(demo: Bool) {
@@ -56,6 +62,8 @@ final class UsageStore: ObservableObject {
             }
         }
         self.demo = demo
+        cardView = demo ? "rings" : CardState.loadView(from: Paths.stateFile)
+        if demo { stats = LogReader.demoStats(now: epochNow()) }
         settings = s
         history = h
         snapshot = snap
@@ -71,6 +79,7 @@ final class UsageStore: ObservableObject {
             Task { @MainActor in self?.handleWake("wake notification") }
         }
         loop = Task { [weak self] in await self?.run() }
+        scanLogs() // so the card has numbers the first time it opens
     }
 
     // MARK: - user actions
@@ -80,6 +89,11 @@ final class UsageStore: ObservableObject {
         keychainRetryAfter = 0 // an explicit refresh may ask the Keychain again
         rejectedUntil = 0      // ...and retry a token the API rejected
         wakeRequested = true
+    }
+
+    func toggleCardView() {
+        cardView = cardView == "bars" ? "rings" : "bars"
+        if !demo { CardState.saveView(cardView, to: Paths.stateFile) }
     }
 
     func update(_ change: (inout AppSettings) -> Void) {
@@ -96,9 +110,29 @@ final class UsageStore: ObservableObject {
     func popoverDidOpen() {
         popoverOpenUntil = epochNow() + 300
         rebuild()
+        scanLogs()
     }
 
-    func popoverDidClose() { popoverOpenUntil = 0 }
+    func popoverDidClose() {
+        popoverOpenUntil = 0
+        activity?.cancel()
+        activity = nil
+    }
+
+    /// Scans the logs now, then every few seconds for as long as the card is open.
+    private func scanLogs() {
+        guard !demo else { return }
+        activity?.cancel()
+        activity = Task { [weak self] in
+            repeat {
+                guard let logs = self?.logs else { return }
+                let s = await logs.read(root: Paths.projectsDir)
+                guard !Task.isCancelled, let self else { return }
+                if s != self.stats { self.stats = s }
+                try? await Task.sleep(nanoseconds: UInt64(self.settings.logsRefreshSeconds) * 1_000_000_000)
+            } while !Task.isCancelled && self?.popoverOpen == true
+        }
+    }
 
     private var popoverOpen: Bool { epochNow() < popoverOpenUntil }
 
@@ -267,6 +301,13 @@ final class UsageStore: ObservableObject {
             setStatus(.signin, "")
         }
         return nil
+    }
+
+    /// One demo poll without the loop, for `--snapshot`.
+    func fillDemo() {
+        guard demo else { return }
+        pollDemo()
+        rebuild()
     }
 
     private func pollDemo() {

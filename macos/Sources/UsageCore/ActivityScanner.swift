@@ -14,12 +14,23 @@ public final class ActivityScanner: @unchecked Sendable {
     public struct EventKey: Hashable, Sendable {
         public var message: String
         public var request: String
+
+        public init(message: String, request: String) {
+            self.message = message
+            self.request = request
+        }
     }
 
     public struct Event: Equatable, Sendable {
         public var t: Double
         public var tokens: Double
         public var session: String
+
+        public init(t: Double, tokens: Double, session: String) {
+            self.t = t
+            self.tokens = tokens
+            self.session = session
+        }
     }
 
     private var offsets: [String: UInt64] = [:]

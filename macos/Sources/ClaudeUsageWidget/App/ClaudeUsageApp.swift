@@ -1,7 +1,7 @@
 import SwiftUI
 import UsageCore
 
-/// Entry point. `--version` and `--diagnose` run without any UI.
+/// Entry point. `--version`, `--diagnose` and `--snapshot <folder>` run without any UI.
 @main
 @MainActor
 enum Entry {
@@ -14,6 +14,9 @@ enum Entry {
         if args.contains("--diagnose") {
             exit(Diagnostics.run())
         }
+        if let i = args.firstIndex(of: "--snapshot"), args.count > i + 1 {
+            exit(Snapshot.write(to: URL(fileURLWithPath: args[i + 1], isDirectory: true)))
+        }
         ClaudeUsageApp.main()
     }
 }
@@ -25,21 +28,20 @@ struct ClaudeUsageApp: App {
         let s = UsageStore(demo: CommandLine.arguments.contains("--demo"))
         _store = StateObject(wrappedValue: s)
         s.start() // poll from launch, not from the first popover open
+        if CommandLine.arguments.contains("--window"), CardWindow.allowed(demo: s.demo) {
+            DispatchQueue.main.async { CardWindow.show(s) }
+        }
     }
 
     var body: some Scene {
         MenuBarExtra {
-            PopoverView(store: store)
+            CardView(store: store)
                 .preferredColorScheme(store.settings.theme.colorScheme)
                 .background(WindowAppearance(theme: store.settings.theme))
         } label: {
             MenuBarLabel(store: store)
         }
         .menuBarExtraStyle(.window)
-
-        Settings {
-            SettingsView(store: store)
-        }
     }
 }
 

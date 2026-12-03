@@ -40,12 +40,12 @@ Work is split into phases (see [Roadmap](#roadmap)). **Phases 1 and 2 plus the m
 | `UsageCore`: parsing, freshness, forecast, timeline, history, activity scanner, settings | Written, unit tests ported from Rust + the shared parity table |
 | Sign-in (Keychain → file), read-only | Written |
 | Usage client (URLSession), polling loop with the Windows scheduling rules | Written |
-| Menu bar ring + %, popover (rings, forecast, freshness, refresh, settings, quit) | Written |
-| Settings window | Written (refresh interval, weekly in menu bar, per-model limits, theme) |
+| Menu bar ring + %, and the Windows details card as the popover: rings or bars, forecast, 5-hour chart, activity tiles, heatmap, footer (see [The card](#the-card)) | Written; checked in the demo card window on the Intel Mac (below). Not yet clicked through in the real menu bar popover |
+| Settings inside the card (theme, weekly in menu bar, per-model limits, refresh interval) | Written. Replaces the separate Settings window |
 | `--diagnose`, `--demo`, `--version` | Written |
 | Universal `.app`, unsigned DMG, GitHub Actions release | Written |
 | Floating pill (NSPanel) | Phase 4 |
-| Details: timeline chart, activity tiles, heatmap; alerts; launch at login | Phase 5 (the logic is already in `UsageCore` and tested) |
+| Alerts; launch at login | Phase 5 |
 
 ### Verified vs. not verified
 The code is written on Windows. It's compiled and unit-tested by the `macOS` workflow (macos-15 runner), and the CI DMG was tested by hand on an **Intel Mac, macOS 15.7.9** (2026-12-01; see [MACOS_TESTING.md](MACOS_TESTING.md)):
@@ -72,6 +72,34 @@ bash scripts/build_app.sh 0.1.0 && bash scripts/make_dmg.sh 0.1.0
 open build/ClaudeUsageWidget.app
 ```
 Demo switches, as on Windows: `CUW_DEMO_OFFLINE=1` (goes stale after 25 s), `CUW_DEMO_STILL=1`, `CUW_DEMO_SCENARIO=warn|crit`.
+
+Test-only options and switches:
+
+| Option or variable | What it does |
+|---|---|
+| `--snapshot <folder>` | Renders the card with demo data to PNGs (rings, bars, settings; dark and light), then exits. Reads and sends nothing |
+| `--window` | Shows the live card in a floating window. Needs `--demo`, or both `CUW_CREDS_PATH` and `CUW_DATA_DIR` |
+| `CUW_WINDOW_VIEW=rings\|bars\|settings`, `CUW_WINDOW_THEME=dark\|light` | What `--window` shows |
+| `CUW_CREDS_PATH` | A test sign-in file; the Keychain is skipped. With an expired token in it, no request is sent |
+| `CUW_DATA_DIR` | A separate folder for settings, history, state and log |
+| `CUW_PROJECTS_DIR` | Reads Claude Code logs from another folder |
+
+To see the activity tiles from your real logs without any request: `--window` with an expired test sign-in and a temporary data folder.
+
+## The card
+The popover is a point-for-point port of `rust/src/ui/card.rs`, `card_extra.rs` and `theme.rs` (360 points wide) into `Views/Card*.swift`. Change the Windows card first, then mirror it.
+
+Deliberate differences:
+- San Francisco instead of Segoe UI, and the menu bar popover's own window and material instead of acrylic.
+- There's no ↻ button, as on Windows. Click the "Updated …" text (it shows ↻ on hover), press ⌘R, or right-click the card → Refresh Now.
+- Settings lists only what works on the Mac. No pill, taskbar, alert or autostart rows.
+- Not ported: closing on Esc, and the open fade/slide (macOS animates the popover itself).
+
+`ClaudeUsageWidget --snapshot <folder>` renders the card with demo data to PNGs (rings, bars, settings; dark and light) to compare with `docs/images/card-*.png`.
+
+`--demo --window` shows the live card in a floating window over the popover material, since the menu bar item can't be clicked by a script.
+
+**Checked that way on the Intel Mac (2026-12-02, demo data):** rings, bars, settings, critical (pulse), stale and light render; arcs, numbers and the line replay on opening; the dark card is neutral grey over the real material (the navy tone is only in `--snapshot` stills). CPU with the card open: about 1.4% (about 15% before the halo and pulse moved to Core Animation, so don't drive repeating animations with `TimelineView`). **Not checked:** the real menu bar popover, hover states, the heatmap tooltip and paging, clicking the view toggle and settings, activity numbers from real logs. Light looked washed out over a dark desktop.
 
 ## Architecture assessment
 *Phase 1, from reading the source (2026-12-01).*
