@@ -170,11 +170,12 @@ grep "HTTP 401" /tmp/cuw-test/widget.log
 Clean up: `rm -rf /tmp/cuw-test`.
 
 ## 12. Resource use (optional)
-With the real widget running and idle for a few minutes:
+With the real widget running and idle for a few minutes (card closed):
 ```
+footprint "$(pgrep -x ClaudeUsageWidget)" | grep -m1 Footprint
 ps -o pid,%cpu,rss,command -p "$(pgrep -x ClaudeUsageWidget)"
 ```
-**Expected:** `%CPU` near 0.0, `RSS` (KB) roughly 30,000–80,000.
+**Expected:** footprint **under about 40 MB** (the physical footprint, what Activity Monitor's Memory column shows), and `%CPU` near 0.0. RSS also counts shared and already-freed pages, so it reads higher (about 60 MB with a few hundred MB of Claude Code logs) and isn't the measure.
 
 ## What to send back
 1. **Text** (paste it into the chat, or save as one `.txt`):
@@ -183,7 +184,7 @@ ps -o pid,%cpu,rss,command -p "$(pgrep -x ClaudeUsageWidget)"
    - step 4: `item exit`, whether the credentials file exists, and the full `--diagnose` output
    - step 5: the deny result and/or `cancel exit` number
    - step 11: both `--diagnose`/grep outputs
-   - step 12's `ps` line
+   - step 12's `footprint` and `ps` lines
    - the whole log: `cat ~/Library/Application\ Support/ClaudeUsageWidget/widget.log` (it never contains tokens)
    - if anything crashed: `ls ~/Library/Logs/DiagnosticReports | grep -i claudeusage`, and attach those files
 2. **Screenshots:** the Gatekeeper warning, the Privacy & Security "Open Anyway" line, any Keychain dialog, the menu bar in Light and Dark, the warn/crit/stale demo looks, the popover in each theme, the Settings window, the offline state, the expired state.
@@ -205,6 +206,6 @@ Mac model / macOS version:
  9 sleep/wake refresh ................... pass / fail
 10 offline + recovery ................... pass / fail
 11 expired / rejected ................... pass / fail
-12 CPU / memory .......................... %CPU:      RSS:
+12 CPU / memory .......................... %CPU:      footprint:      RSS:
 Other notes:
 ```
