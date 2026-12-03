@@ -101,6 +101,8 @@ Deliberate differences:
 
 **Checked that way on the Intel Mac (2026-12-02, demo data):** rings, bars, settings, critical (pulse), stale and light render; arcs, numbers and the line replay on opening; the dark card is neutral grey over the real material (the navy tone is only in `--snapshot` stills). CPU with the card open: about 1.4% (about 15% before the halo and pulse moved to Core Animation, so don't drive repeating animations with `TimelineView`). **Not checked:** the real menu bar popover, hover states, the heatmap tooltip and paging, clicking the view toggle and settings, activity numbers from real logs. Light looked washed out over a dark desktop.
 
+**Activity against real logs (same Mac, 14 transcripts, about 420 MB in the last 29 days; no requests sent):** tokens today, responses, 7 days, tokens/min and active sessions matched a separate recount exactly when compared at the same moment, and the open card redraws as the logs grow. The first scan took about 4 s of CPU. Resident memory was about 125–135 MB with these logs (about 35 MB in demo mode), above the 30–80 MB the test checklist expects. CPU with those logs: 0.4% closed and 0.6% open over 60 s with the logs mostly quiet; about 2.5–2.7% in an 11 s sample, closed and open, while a Claude Code session was writing to them (too short to rely on).
+
 ## Architecture assessment
 *Phase 1, from reading the source (2026-12-01).*
 
