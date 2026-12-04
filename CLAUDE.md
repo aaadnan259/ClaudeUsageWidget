@@ -27,7 +27,7 @@ It's personal use for one user (Claude Pro, mostly Claude Code).
   - Run: `.venv\Scripts\pythonw.exe claude_usage_widget.pyw` (add `--demo`)
   - Tests: `.venv\Scripts\python.exe -m unittest discover -s tests -v`
   - Install / switch back: `Install.bat`
-- **macOS (on a Mac):** `cd macos && swift test`; `swift run ClaudeUsageWidget --demo`; `--diagnose` checks the real sign-in with one request; `bash scripts/build_app.sh <ver> && bash scripts/make_dmg.sh <ver>`. CI: `.github/workflows/macos.yml` (DMG attached on `v*` tags).
+- **macOS (on a Mac):** `cd macos && swift test`; `swift run ClaudeUsageWidget --demo`; `--diagnose` checks the real sign-in with one request; `--snapshot <folder>` renders the card to PNGs; `bash scripts/build_app.sh <ver> && bash scripts/make_dmg.sh <ver>`. CI: `.github/workflows/macos.yml` (DMG attached on `v*` tags).
 - **Shared parity table:** `shared/fixtures/parity_cases.json` is checked by `rust/src/parity_tests.rs` and `macos/Tests/UsageCoreTests/ParityTests.swift`. Change a formatting or honesty rule there first, then in both apps.
 - **Stop it:** right-click the pill → Quit, or the tray icon → Quit.
 - **Logs:** `%APPDATA%\ClaudeUsageWidget\widget.log`. Rust lines end in `[rust]`.

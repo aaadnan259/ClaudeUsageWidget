@@ -14,12 +14,23 @@ public final class ActivityScanner: @unchecked Sendable {
     public struct EventKey: Hashable, Sendable {
         public var message: String
         public var request: String
+
+        public init(message: String, request: String) {
+            self.message = message
+            self.request = request
+        }
     }
 
     public struct Event: Equatable, Sendable {
         public var t: Double
         public var tokens: Double
         public var session: String
+
+        public init(t: Double, tokens: Double, session: String) {
+            self.t = t
+            self.tokens = tokens
+            self.session = session
+        }
     }
 
     private var offsets: [String: UInt64] = [:]
@@ -52,14 +63,21 @@ public final class ActivityScanner: @unchecked Sendable {
             defer { try? fh.close() }
             do { try fh.seek(toOffset: off) } catch { continue }
             var buf = partial.removeValue(forKey: path) ?? Data()
-            while let data = try? fh.read(upToCount: Self.chunk), !data.isEmpty {
-                off += UInt64(data.count)
-                buf.append(data)
-                // complete lines only; keep the tail for later
-                if let lastNL = buf.lastIndex(of: UInt8(ascii: "\n")) {
-                    let complete = buf[buf.startIndex...lastNL]
-                    for line in complete.split(separator: UInt8(ascii: "\n")) { ingest(Data(line)) }
-                    buf = Data(buf[buf.index(after: lastNL)...])
+            var more = true
+            while more {
+                // a pool per chunk: what reading and parsing autorelease is freed as we go,
+                // not at the end of a scan over hundreds of megabytes
+                more = autoreleasepool {
+                    guard let data = try? fh.read(upToCount: Self.chunk), !data.isEmpty else { return false }
+                    off += UInt64(data.count)
+                    buf.append(data)
+                    // complete lines only; keep the tail for later
+                    if let lastNL = buf.lastIndex(of: UInt8(ascii: "\n")) {
+                        let complete = buf[buf.startIndex...lastNL]
+                        for line in complete.split(separator: UInt8(ascii: "\n")) { ingest(line) } // slices: no copy per line
+                        buf = Data(buf[buf.index(after: lastNL)...])
+                    }
+                    return true
                 }
             }
             offsets[path] = off
@@ -70,18 +88,66 @@ public final class ActivityScanner: @unchecked Sendable {
 
     private static let usageMarker = Data("\"usage\"".utf8)
 
+    /// Only the fields that are counted: the rest of a transcript line (the message
+    /// content, often large) is never turned into objects. A field of the wrong type
+    /// reads as missing rather than losing the line.
+    private struct Line: Decodable {
+        var timestamp: String?
+        var requestId: String?
+        var sessionId: String?
+        var message: Message?
+
+        struct Message: Decodable {
+            var id: String?
+            var usage: Usage?
+
+            enum CodingKeys: String, CodingKey { case id, usage }
+
+            init(from decoder: Decoder) throws {
+                let c = try decoder.container(keyedBy: CodingKeys.self)
+                id = try? c.decode(String.self, forKey: .id)
+                usage = try? c.decode(Usage.self, forKey: .usage)
+            }
+        }
+
+        struct Usage: Decodable {
+            var tokens: Double
+
+            enum CodingKeys: String, CodingKey {
+                case input = "input_tokens", output = "output_tokens", cacheWrite = "cache_creation_input_tokens"
+            }
+
+            init(from decoder: Decoder) throws {
+                let c = try decoder.container(keyedBy: CodingKeys.self)
+                // a JSON true isn't a number: decoding it as Double fails, so it counts as 0
+                tokens = [CodingKeys.input, .output, .cacheWrite]
+                    .reduce(0) { $0 + ((try? c.decode(Double.self, forKey: $1)) ?? 0) }
+            }
+        }
+
+        enum CodingKeys: String, CodingKey { case timestamp, requestId, sessionId, message }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            timestamp = try? c.decode(String.self, forKey: .timestamp)
+            requestId = try? c.decode(String.self, forKey: .requestId)
+            sessionId = try? c.decode(String.self, forKey: .sessionId)
+            message = try? c.decode(Message.self, forKey: .message)
+        }
+    }
+
+    private let decoder = JSONDecoder()
+
     func ingest(_ line: Data) {
         guard line.count >= 10, line.range(of: Self.usageMarker) != nil,
-              let o = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
-              let msg = o["message"] as? [String: Any],
-              let u = msg["usage"] as? [String: Any],
-              let ts = parseISO(o["timestamp"] as? String)
+              let o = try? decoder.decode(Line.self, from: line),
+              let msg = o.message,
+              let usage = msg.usage,
+              let ts = parseISO(o.timestamp)
         else { return }
-        let tokens = (UsageAPI.number(u["input_tokens"]) ?? 0) + (UsageAPI.number(u["output_tokens"]) ?? 0)
-            + (UsageAPI.number(u["cache_creation_input_tokens"]) ?? 0)
-        let key = EventKey(message: msg["id"] as? String ?? "", request: o["requestId"] as? String ?? "")
+        let key = EventKey(message: msg.id ?? "", request: o.requestId ?? "")
         let t = (ts.timeIntervalSince1970 * 1000).rounded(.down) / 1000
-        events[key] = Event(t: t, tokens: tokens, session: o["sessionId"] as? String ?? "")
+        events[key] = Event(t: t, tokens: usage.tokens, session: o.sessionId ?? "")
     }
 
     public struct Week: Equatable, Sendable {

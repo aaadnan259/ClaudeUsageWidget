@@ -39,6 +39,35 @@ final class ActivityScannerTests: XCTestCase {
         XCTAssertEqual(sc.compute().msgs, 3)
     }
 
+    func testLargeLineCountsTheSameAsASmallOne() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("cuw-logs-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let ts = formatISO(Date())
+        let content = String(repeating: #"text with \"usage\" in it. "#, count: 40_000) // about 1 MB
+        let big = #"{"timestamp":"\#(ts)","requestId":"r1","sessionId":"s1","message":{"id":"m1","content":[{"type":"text","text":"\#(content)"}],"usage":{"input_tokens":10,"output_tokens":20,"cache_creation_input_tokens":100,"cache_read_input_tokens":999999}}}"#
+        XCTAssertGreaterThan(big.utf8.count, 1_000_000)
+        // several of them, so lines straddle the scanner's 4 MB read chunks
+        let lines = (1...6).map { big.replacingOccurrences(of: #""m1""#, with: "\"m\($0)\"") }
+        try Data((lines.joined(separator: "\n") + "\n").utf8).write(to: dir.appendingPathComponent("a.jsonl"))
+        let sc = ActivityScanner()
+        sc.scan(root: dir)
+        let st = sc.compute()
+        XCTAssertEqual(st.msgs, 6)
+        XCTAssertEqual(st.today, 6 * 130)
+        XCTAssertEqual(st.active, 1)
+    }
+
+    func testWrongTypesCountAsMissingWithoutLosingTheLine() {
+        let sc = ActivityScanner()
+        let ts = formatISO(Date())
+        sc.ingest(Data(#"{"timestamp":"\#(ts)","requestId":7,"message":{"id":null,"usage":{"input_tokens":true,"output_tokens":"9","cache_creation_input_tokens":4}}}"#.utf8))
+        sc.ingest(Data(#"{"timestamp":"\#(ts)","message":{"id":"m","usage":[1,2]}}"#.utf8)) // no usage object: skipped
+        XCTAssertEqual(sc.events.count, 1)
+        XCTAssertEqual(sc.events.first?.key, .init(message: "", request: ""))
+        XCTAssertEqual(sc.events.first?.value.tokens, 4)
+    }
+
     func testMissingFolderIsFine() {
         let sc = ActivityScanner()
         sc.scan(root: URL(fileURLWithPath: "/nonexistent/cuw-\(UUID().uuidString)"))

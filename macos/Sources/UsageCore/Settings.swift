@@ -58,7 +58,7 @@ public struct AppSettings: Equatable, Sendable {
 
     public init() {}
 
-    public static let refreshChoices = [60, 120, 300, 600]
+    public static let refreshChoices = [30, 60, 120, 300] // the same as on Windows
 
     public init(json: [String: Any]) {
         func int(_ k: String) -> Int? {

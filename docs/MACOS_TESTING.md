@@ -115,26 +115,23 @@ security unlock-keychain ~/Library/Keychains/login.keychain-db
    ```
    Demo mode writes no settings or history.
 
-## 7. Popover and Settings
+## 7. The card and its settings
 Reopen the real app from Applications. Click the menu bar item.
-1. **Popover:** two rings (Session, Weekly) with %, reset times, a forecast line, and a footer with a green dot and "Updated …". Screenshot it.
-2. **Theme:** ⚙ → Theme → try **Dark**, **Light**, **Match System**, with the Mac in Light mode. Screenshot the popover for each. **Watch for:** Dark theme on a light Mac making text hard to read (dark text on dark, or light on light).
-3. **Settings window:** does it come to the **front** when you click ⚙? (Note yes/no.)
-4. Turn on **Show weekly % next to the session %**: the menu bar shows e.g. `18% · 22%`.
-5. Set **Refresh every** to 5 minutes. Quit (⋯ → Quit) and reopen: the setting should stick. Check the file:
+1. **Card:** session and weekly (rings or bars), a forecast line, the 5-hour chart, Claude Code activity and the heatmap, and a footer with "Updated …" and "every 2 min". Screenshot it and compare with `docs/images/card-rings.png`.
+2. **View toggle** (left of ⚙): switches rings and bars; arcs, numbers and the line replay. Quit and reopen: the view should stick.
+3. **Heatmap:** hover a cell (tooltip), page with ‹ ›.
+4. **Settings** (⚙): replaces the card body. Try each **Theme** (Auto / Dark / Light) and screenshot. Turn on **Weekly % in the menu bar**. Set **Refresh limits every** to 5m, then **Quit**, reopen, and check it stuck:
    ```
    cat ~/Library/Application\ Support/ClaudeUsageWidget/config.json
    ```
-   Set it back to 2 minutes afterwards.
-6. **Quit:** ⋯ → Quit. Then `pgrep -x ClaudeUsageWidget || echo "not running"` should print `not running`.
-7. **VoiceOver (optional):** ⌘F5, open the popover, move through it with VO-→. The rings read as "Session: 18% used. Resets in …" and the buttons as "Refresh now", "Settings", "More".
+   Set it back to 2m afterwards. `pgrep -x ClaudeUsageWidget || echo "not running"` after Quit should print `not running`.
+5. **VoiceOver (optional):** ⌘F5, open the card, move through it with VO-→.
 
 ## 8. Manual refresh
-Open the popover, click **↻**. **Expected:** the icon spins briefly and the footer shows **Updated just now**. Clicking again within 20 s doesn't send another request (by design). Check it in the log:
+Open the card and click **↻** at the bottom (or the **Updated …** text beside it). **Expected:** it changes to **Updated just now**. Clicking again within 20 s of a request sends nothing extra at once; check the log:
 ```
-grep -E "refresh" ~/Library/Application\ Support/ClaudeUsageWidget/widget.log | tail -6
+grep -E "refresh" ~/Library/Application\ Support/ClaudeUsageWidget/widget.log | tail -8
 ```
-Each click logs `refresh requested`. A click within 20 s of the last request logs `early refresh deferred Ns`; a click while a request is already out is answered by that request. **Expected:** one `early refresh: request sent` per burst of clicks, never two within 20 s.
 
 ## 9. Sleep and wake
 1. Note the footer time, then **Apple menu → Sleep**. Wait at least **3 minutes**, then wake the Mac.
@@ -173,11 +170,12 @@ grep "HTTP 401" /tmp/cuw-test/widget.log
 Clean up: `rm -rf /tmp/cuw-test`.
 
 ## 12. Resource use (optional)
-With the real widget running and idle for a few minutes:
+With the real widget running and idle for a few minutes (card closed):
 ```
+footprint "$(pgrep -x ClaudeUsageWidget)" | grep -m1 Footprint
 ps -o pid,%cpu,rss,command -p "$(pgrep -x ClaudeUsageWidget)"
 ```
-**Expected:** `%CPU` near 0.0, `RSS` (KB) roughly 30,000–80,000.
+**Expected:** footprint **under about 40 MB** (the physical footprint, what Activity Monitor's Memory column shows), and `%CPU` near 0.0. RSS also counts shared and already-freed pages, so it reads higher (about 60 MB with a few hundred MB of Claude Code logs) and isn't the measure.
 
 ## What to send back
 1. **Text** (paste it into the chat, or save as one `.txt`):
@@ -186,7 +184,7 @@ ps -o pid,%cpu,rss,command -p "$(pgrep -x ClaudeUsageWidget)"
    - step 4: `item exit`, whether the credentials file exists, and the full `--diagnose` output
    - step 5: the deny result and/or `cancel exit` number
    - step 11: both `--diagnose`/grep outputs
-   - step 12's `ps` line
+   - step 12's `footprint` and `ps` lines
    - the whole log: `cat ~/Library/Application\ Support/ClaudeUsageWidget/widget.log` (it never contains tokens)
    - if anything crashed: `ls ~/Library/Logs/DiagnosticReports | grep -i claudeusage`, and attach those files
 2. **Screenshots:** the Gatekeeper warning, the Privacy & Security "Open Anyway" line, any Keychain dialog, the menu bar in Light and Dark, the warn/crit/stale demo looks, the popover in each theme, the Settings window, the offline state, the expired state.
@@ -208,6 +206,6 @@ Mac model / macOS version:
  9 sleep/wake refresh ................... pass / fail
 10 offline + recovery ................... pass / fail
 11 expired / rejected ................... pass / fail
-12 CPU / memory .......................... %CPU:      RSS:
+12 CPU / memory .......................... %CPU:      footprint:      RSS:
 Other notes:
 ```
