@@ -7,12 +7,52 @@ Responses = model responses, including tool steps. Tokens/min = average over the
 claude.ai chats are not included here, but do count toward your plan limits above.
 """
 
+/// The heatmap tooltip's text and where the pointer is, handed up to the card so the
+/// tooltip can sit anywhere on it.
+struct HeatTipContent: Equatable {
+    let text: String
+    let pointer: CGPoint
+}
+
+struct HeatTipKey: PreferenceKey {
+    static let defaultValue: HeatTipContent? = nil
+    static func reduce(value: inout HeatTipContent?, nextValue: () -> HeatTipContent?) {
+        value = value ?? nextValue()
+    }
+}
+
+/// Draws the tooltip over the whole card, following the pointer.
+struct HeatTipLayer: View {
+    let tip: HeatTipContent?
+
+    var body: some View {
+        GeometryReader { g in
+            if let tip {
+                let place = { (width: CGFloat) in
+                    HeatTip.origin(cursorX: tip.pointer.x, cursorY: tip.pointer.y, width: width,
+                                   cardWidth: g.size.width, cardHeight: g.size.height)
+                }
+                Text(tip.text)
+                    .font(.card(11.5)).foregroundStyle(.white).fixedSize()
+                    .padding(.horizontal, 8).frame(height: HeatTip.height)
+                    .background(RoundedRectangle(cornerRadius: 7).fill(Color(hex: 0x0A0A0E, opacity: 0.9)))
+                    .alignmentGuide(.leading) { d in -place(d.width).x }
+                    .alignmentGuide(.top) { d in -place(d.width).y }
+                    .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
+
 /// Claude Code activity: three stat tiles and the 4-week heatmap with paging.
 struct ActivitySection: View {
     let t: CardTheme
     let stats: ActivityScanner.Stats?
     @State private var week = 0
     @State private var hover: Cell?
+    /// The pointer over the grid, in card coordinates (the tooltip follows it).
+    @State private var pointer = CGPoint.zero
 
     private struct Cell: Equatable { let day: Int, hour: Int }
 
@@ -28,7 +68,7 @@ struct ActivitySection: View {
                 tiles(s)
                 let i = min(week, s.weeks.count - 1)
                 heatHeader(s, i).padding(.top, 12).padding(.bottom, 6)
-                grid(s, s.weeks[i]).zIndex(1)
+                grid(s, s.weeks[i])
                 hours.padding(.top, 4)
             } else {
                 Text("Reading logs…").font(.card(11)).foregroundStyle(t.sub)
@@ -95,7 +135,7 @@ struct ActivitySection: View {
                             ctx.fill(rounded(x - 1.5, y - 1.5, cell + 3, 4.5), with: .color(t.ok.glow.opacity(0.35)))
                         }
                         if hover == Cell(day: d, hour: h) {
-                            let g = cell * 0.125
+                            let g = cell * 0.25 // a quarter cell on each side, as on Windows
                             let r = rounded(x - g, y - g, cell + 2 * g, 4)
                             ctx.fill(r, with: .color(color))
                             ctx.stroke(r, with: .color(t.fg), lineWidth: 1)
@@ -113,34 +153,38 @@ struct ActivitySection: View {
             }
         }
         .frame(width: Card.cw, height: height, alignment: .topLeading)
-        .contentShape(Rectangle())
-        .onContinuousHover { phase in
-            guard case .active(let p) = phase, p.x >= label - gap / 2 else { hover = nil; return }
-            let h = Int((p.x - label + gap / 2) / (cell + gap)), d = Int((p.y + gap / 2) / (cell + gap))
-            hover = (0..<24).contains(h) && (0..<7).contains(d) ? Cell(day: d, hour: h) : nil
+        .overlay {
+            GeometryReader { g in
+                Color.clear.contentShape(Rectangle())
+                    .onContinuousHover(coordinateSpace: .named(Card.space)) { phase in
+                        guard case .active(let at) = phase else { hover = nil; return }
+                        let origin = g.frame(in: .named(Card.space)).origin
+                        pointer = at
+                        hover = cellAt(CGPoint(x: at.x - origin.x, y: at.y - origin.y))
+                    }
+            }
         }
-        .overlay(alignment: .topLeading) { tip(wk) }
+        .preference(key: HeatTipKey.self, value: tip(wk))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Heatmap of tokens by day and hour, \(wk.label)")
     }
 
-    private func rounded(_ x: CGFloat, _ y: CGFloat, _ side: CGFloat, _ r: CGFloat) -> Path {
-        Path(roundedRect: CGRect(x: x, y: y, width: side, height: side), cornerRadius: r)
+    /// The cell under a point in the grid (each takes half the gap around it).
+    private func cellAt(_ p: CGPoint) -> Cell? {
+        guard p.x >= label - gap / 2, p.y >= -gap / 2 else { return nil }
+        let h = Int((p.x - label + gap / 2) / (cell + gap)), d = Int((p.y + gap / 2) / (cell + gap))
+        return (0..<24).contains(h) && (0..<7).contains(d) ? Cell(day: d, hour: h) : nil
     }
 
-    @ViewBuilder private func tip(_ wk: ActivityScanner.Week) -> some View {
-        if let c = hover {
-            let hh = "\(c.hour % 12 == 0 ? 12 : c.hour % 12) \(c.hour < 12 ? "AM" : "PM")"
-            let x = label + CGFloat(c.hour) * (cell + gap) + cell / 2
-            // above the cell, kept inside the card
-            Text("\(wk.dayDates[c.day]) \(hh) · \(Fmt.tokens(wk.heat[c.day][c.hour])) tokens")
-                .font(.card(11.5)).foregroundStyle(.white).fixedSize()
-                .padding(.horizontal, 8).frame(height: 25)
-                .background(RoundedRectangle(cornerRadius: 7).fill(Color(hex: 0x0A0A0E, opacity: 0.9)))
-                .alignmentGuide(.leading) { d in -min(max(x - d.width / 2, -14), Card.cw + 14 - d.width) }
-                .offset(y: CGFloat(c.day) * (cell + gap) - 29)
-                .allowsHitTesting(false)
-        }
+    private func tip(_ wk: ActivityScanner.Week) -> HeatTipContent? {
+        guard let c = hover else { return nil }
+        let hh = "\(c.hour % 12 == 0 ? 12 : c.hour % 12) \(c.hour < 12 ? "AM" : "PM")"
+        return HeatTipContent(text: "\(wk.dayDates[c.day]) \(hh) · \(Fmt.tokens(wk.heat[c.day][c.hour])) tokens",
+                              pointer: pointer)
+    }
+
+    private func rounded(_ x: CGFloat, _ y: CGFloat, _ side: CGFloat, _ r: CGFloat) -> Path {
+        Path(roundedRect: CGRect(x: x, y: y, width: side, height: side), cornerRadius: r)
     }
 
     private var hours: some View {

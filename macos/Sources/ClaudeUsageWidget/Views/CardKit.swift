@@ -54,6 +54,8 @@ enum Card {
     static let padTop: CGFloat = 18
     static let padBottom: CGFloat = 14
     static let cw: CGFloat = width - 2 * padX // 320
+    /// The card's own coordinate space, from its top-left corner.
+    static let space = "card"
 
     /// The Windows card's easing, cubic-bezier(0.2, 0.8, 0.2, 1).
     static func ease(_ seconds: Double) -> Animation { .timingCurve(0.2, 0.8, 0.2, 1, duration: seconds) }

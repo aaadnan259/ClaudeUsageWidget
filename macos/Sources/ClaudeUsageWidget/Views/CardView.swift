@@ -41,6 +41,8 @@ struct CardView: View {
         .fixedSize(horizontal: false, vertical: true)
         .foregroundStyle(t.fg)
         .background(background)
+        .overlayPreferenceValue(HeatTipKey.self) { HeatTipLayer(tip: $0) }
+        .coordinateSpace(name: Card.space)
         .contextMenu {
             Button("Refresh Now") { store.refreshNow() }
             Button("Open Data Folder") { NSWorkspace.shared.open(Paths.dataDir) }
@@ -142,7 +144,6 @@ struct CardView: View {
         }
         if !compact {
             ActivitySection(t: t, stats: store.stats)
-                .zIndex(1) // its tooltip sits above the footer
         }
         footer.padding(.top, 14)
     }
