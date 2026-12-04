@@ -128,7 +128,7 @@ Reopen the real app from Applications. Click the menu bar item.
 5. **VoiceOver (optional):** ⌘F5, open the card, move through it with VO-→.
 
 ## 8. Manual refresh
-Open the card and click the **Updated …** text (it shows ↻ on hover). **Expected:** it changes to **Updated just now**. Clicking again within 20 s of a request sends nothing extra at once; check the log:
+Open the card and click **↻** at the bottom (or the **Updated …** text beside it). **Expected:** it changes to **Updated just now**. Clicking again within 20 s of a request sends nothing extra at once; check the log:
 ```
 grep -E "refresh" ~/Library/Application\ Support/ClaudeUsageWidget/widget.log | tail -8
 ```
@@ -143,7 +143,7 @@ grep -E "refresh" ~/Library/Application\ Support/ClaudeUsageWidget/widget.log | 
    **Expected:** a `wake notification` and/or `resumed after …s` line at the wake time.
 
 ## 10. Offline
-1. Turn **Wi-Fi off**. Open the popover and click the "Updated …" text (or wait up to 2 minutes).
+1. Turn **Wi-Fi off**. Open the popover and click ↻ (or wait up to 2 minutes).
    **Expected:** the menu bar ring turns **grey with an amber dot**; the popover's rings dim, the forecast says **Forecast paused…**, and the footer says **Last updated … / Offline** in amber. Screenshot.
 2. Turn Wi-Fi back **on** and don't click anything. **Expected:** back to normal within about 1–2 minutes (it retries after 10, 20, 40, 80 s).
 

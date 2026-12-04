@@ -193,7 +193,7 @@ struct CardView: View {
         let fresh = m.fresh.state == .fresh
         let dot = fresh ? t.ok : t.warn
         return HStack(spacing: 0) {
-            RefreshLabel(t: t, text: footerText, color: stale ? t.warn.b : t.sub,
+            RefreshLabel(t: t, text: footerText, color: stale ? t.warn.b : t.sub, busy: store.isRefreshing,
                          help: stale ? "Showing the last known values until the next successful update. Click to refresh."
                                      : "Click to refresh now") { store.refreshNow() }
             Spacer(minLength: 6)
@@ -212,20 +212,27 @@ struct CardView: View {
     }
 }
 
-/// The freshness text. Looks like the Windows label; hovering shows it can refresh.
+/// The freshness text and a ↻ button, as one click target. The Windows card has no ↻
+/// (its pill's menu refreshes); the Mac has no pill, so the button is shown here.
 private struct RefreshLabel: View {
     let t: CardTheme
     let text: String
     let color: Color
+    /// A request is out: the arrow dims until it answers.
+    let busy: Bool
     let help: String
     let action: () -> Void
     @State private var hover = false
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 4) {
+            HStack(spacing: 5) {
                 Text(text).lineLimit(1)
-                if hover { Image(systemName: "arrow.clockwise").font(.system(size: 9.5, weight: .semibold)) }
+                Image(systemName: "arrow.clockwise")
+                    .font(.system(size: 10, weight: .semibold))
+                    .frame(width: 17, height: 17)
+                    .background(Circle().fill(t.chip))
+                    .opacity(busy ? 0.4 : 1)
             }
             .font(.card(11))
             .foregroundStyle(hover ? t.fg : color)

@@ -40,7 +40,7 @@ Work is split into phases (see [Roadmap](#roadmap)). **Phases 1 and 2 plus the m
 | `UsageCore`: parsing, freshness, forecast, timeline, history, activity scanner, settings | Written, unit tests ported from Rust + the shared parity table |
 | Sign-in (Keychain → file), read-only | Written |
 | Usage client (URLSession), polling loop with the Windows scheduling rules | Written |
-| Menu bar ring + %, and the Windows details card as the popover: rings or bars, forecast, 5-hour chart, activity tiles, heatmap, footer (see [The card](#the-card)) | Written; checked in the demo card window on the Intel Mac (below). Not yet clicked through in the real menu bar popover |
+| Menu bar ring + %, and the Windows details card as the popover: rings or bars, forecast, 5-hour chart, activity tiles, heatmap, footer (see [The card](#the-card)) | Written; checked in the demo card window and clicked through in the real menu bar popover on the Intel Mac (below). The footer ↻ button was added after that click-through |
 | Settings inside the card (theme, weekly in menu bar, per-model limits, refresh interval) | Written. Replaces the separate Settings window |
 | `--diagnose`, `--demo`, `--version` | Written |
 | Universal `.app`, unsigned DMG, GitHub Actions release | Written |
@@ -91,7 +91,7 @@ The popover is a point-for-point port of `rust/src/ui/card.rs`, `card_extra.rs` 
 
 Deliberate differences:
 - San Francisco instead of Segoe UI, and the menu bar popover's own window and material instead of acrylic.
-- There's no ↻ button, as on Windows. Click the "Updated …" text (it shows ↻ on hover), press ⌘R, or right-click the card → Refresh Now.
+- The footer has a ↻ button after "Updated …" (the Windows card has none; its pill's menu refreshes, and the Mac has no pill). The text and button are one click target; ⌘R and right-click → Refresh Now work too.
 - Settings lists only what works on the Mac. No pill, taskbar, alert or autostart rows.
 - Not ported: closing on Esc, and the open fade/slide (macOS animates the popover itself).
 
@@ -102,6 +102,8 @@ Deliberate differences:
 **Checked that way on the Intel Mac (2026-12-02, demo data):** rings, bars, settings, critical (pulse), stale and light render; arcs, numbers and the line replay on opening; the dark card is neutral grey over the real material (the navy tone is only in `--snapshot` stills). CPU with the card open: about 1.4% (about 15% before the halo and pulse moved to Core Animation, so don't drive repeating animations with `TimelineView`). **Not checked:** the real menu bar popover, hover states, the heatmap tooltip and paging, clicking the view toggle and settings, activity numbers from real logs. Light looked washed out over a dark desktop.
 
 **Activity against real logs (same Mac, 14 transcripts, about 420 MB in the last 29 days; no requests sent):** tokens today, responses, 7 days, tokens/min and active sessions matched a separate recount exactly when compared at the same moment, and the open card redraws as the logs grow. The first scan took about 4 s of CPU. Memory was first too high with these logs: a 475 MB peak during the first scan and 106–135 MB resident. Fixed in the activity scanner (an autorelease pool per read chunk, decoding only the counted fields, no copy per line): peak physical footprint about 20 MB with the card closed and 30 MB open, steady footprint about 10 MB closed and 24 MB open. Resident size 60–64 MB closed, 30 MB in one open-card reading. Measure with `vmmap --summary <pid>`; keep the scanner from building objects for message content. CPU with those logs (before the memory fix): 0.4% closed and 0.6% open over 60 s with the logs mostly quiet; about 2.5–2.7% in an 11 s sample, closed and open, while a Claude Code session was writing to them (too short to rely on).
+
+**Real menu bar popover (Intel Mac, 2026-12-04, build `0101602`):** the user switched to bars, hovered the heatmap, refreshed from the footer, changed Light / Dark / Auto in Settings, and closed and reopened the card; everything worked. Screen captures confirmed the card, its neutral grey Dark background and live updating. The log showed refreshes at least 20 s apart; footprint 30 MB (peak 32 MB). Not exercised: heatmap paging (no older weeks), macOS 14, Apple Silicon.
 
 ## Architecture assessment
 *Phase 1, from reading the source (2026-12-01).*
