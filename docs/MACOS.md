@@ -40,7 +40,7 @@ Work is split into phases (see [Roadmap](#roadmap)). **Phases 1 and 2 plus the m
 | `UsageCore`: parsing, freshness, forecast, timeline, history, activity scanner, settings | Written, unit tests ported from Rust + the shared parity table |
 | Sign-in (Keychain → file), read-only | Written |
 | Usage client (URLSession), polling loop with the Windows scheduling rules | Written |
-| Menu bar ring + %, and the Windows details card as the popover: rings or bars, forecast, 5-hour chart, activity tiles, heatmap, footer (see [The card](#the-card)) | Written; checked in the demo card window and clicked through in the real menu bar popover on the Intel Mac (below). The footer ↻ button was added after that click-through |
+| Menu bar ring + %, and the Windows details card as the popover: rings or bars, forecast, 5-hour chart, activity tiles, heatmap, footer (see [The card](#the-card)) | Written; checked in the demo card window and clicked through in the real menu bar popover on the Intel Mac (below). The footer ↻ button, added after that click-through, was then confirmed working (build `842d396`) |
 | Settings inside the card (theme, weekly in menu bar, per-model limits, refresh interval) | Written. Replaces the separate Settings window |
 | `--diagnose`, `--demo`, `--version` | Written |
 | Universal `.app`, unsigned DMG, GitHub Actions release | Written |

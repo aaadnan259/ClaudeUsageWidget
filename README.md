@@ -53,7 +53,7 @@ If you use Claude Pro or Max, your usage is limited per **5-hour session** and p
 | **Colour that means something** | Teal while you're fine, amber from 75%, red from 90%. |
 | **Pace forecast** | "At this pace, limit in ~1h 30m", worked out from your last 30 minutes. |
 | **Honest when it's out of date** | If it can't reach Anthropic (offline, signed out), the numbers turn grey with an amber dot instead of pretending to be current. |
-| **Claude Code activity** *(Windows)* | Tokens today, over 7 days, per minute right now, and a heatmap of when you work. |
+| **Claude Code activity** | Tokens today, over 7 days, per minute right now, and a heatmap of when you work. |
 | **Alerts** *(Windows)* | Optional notifications at 75% and 90%, on reset, and when you're on pace to hit the limit. |
 
 <p align="center">
@@ -66,9 +66,9 @@ If you use Claude Pro or Max, your usage is limited per **5-hour session** and p
 
 | | Windows | macOS |
 |---|---|---|
-| **Form** | Glass pill above the taskbar, plus a details card | Menu bar ring and %, plus a popover |
+| **Form** | Glass pill above the taskbar, plus a details card | Menu bar ring and %, plus the same details card |
 | **Requires** | Windows 11 | macOS 14 Sonoma or later (Intel or Apple Silicon) |
-| **Details card** | Rings or bars, forecast, 5-hour timeline, activity, heatmap, settings | Rings, forecast, freshness, settings |
+| **Details card** | Rings or bars, forecast, 5-hour timeline, activity, heatmap, settings | The same, in San Francisco type on the Mac's popover glass |
 | **Alerts, start at login** | Yes | Not yet |
 | **Status** | The everyday app, in daily use | New; tested on an Intel Mac ([results](docs/MACOS.md#verified-vs-not-verified)) |
 
@@ -152,7 +152,7 @@ You'll need **Open Anyway** again after each update. Please don't turn off Gatek
 /Applications/ClaudeUsageWidget.app/Contents/MacOS/ClaudeUsageWidget --diagnose
 ```
 
-**Uninstall (macOS):** click the menu bar item → **⋯ → Quit**, drag the app from Applications to the Trash, and optionally delete `~/Library/Application Support/ClaudeUsageWidget`.
+**Uninstall (macOS):** click the menu bar item → **⚙ → Quit**, drag the app from Applications to the Trash, and optionally delete `~/Library/Application Support/ClaudeUsageWidget`.
 
 More detail, including what was tested: [docs/MACOS.md](docs/MACOS.md).
 
@@ -192,7 +192,13 @@ More detail, including what was tested: [docs/MACOS.md](docs/MACOS.md).
 
 ### macOS
 
-Click the ring in the menu bar to open the popover: session and weekly rings with their reset times, the pace forecast and when the data was last updated. The buttons at the bottom are **Refresh**, **Settings** and **⋯** (open data folder, quit).
+Click the ring in the menu bar to open the card. It's the Windows card shown above:
+- the button at the top switches between **rings** and **bars**
+- **⚙** opens settings, with **Done**, **Data folder** and **Quit** at the bottom
+- **↻** beside "Updated …" refreshes now (⌘R works too)
+- **‹ ›** pages the heatmap back up to 4 weeks; hover a cell for its numbers
+
+**Right-click the card** for refresh now, open the data folder and quit.
 
 ---
 
@@ -213,11 +219,11 @@ Click the ring in the menu bar to open the popover: session and weekly rings wit
 - Taskbar button with progress
 - Refresh interval: 30 s to 5 min (2 min default)
 
-**macOS** (Settings in the popover)
+**macOS** (⚙ in the card)
+- Theme: Auto, Dark or Light (Dark by default)
 - Show the weekly % next to the session % in the menu bar
-- Refresh interval
 - Show per-model weekly limits
-- Theme: Dark, Light or Match System
+- Refresh interval: 30 s to 5 min (2 min default)
 
 **Where things are saved**
 
@@ -249,7 +255,7 @@ Click the ring in the menu bar to open the popover: session and weekly rings wit
 <details>
 <summary><b>The numbers are grey with an amber dot</b></summary>
 
-These are the last numbers the widget knew, kept visible but marked as out of date. Hover the pill (Windows) or open the popover (macOS) to see why:
+These are the last numbers the widget knew, kept visible but marked as out of date. Hover the pill (Windows) or open the card and read the line at the bottom (macOS) to see why:
 
 | Reason | What to do |
 |---|---|
@@ -291,7 +297,7 @@ That's SmartScreen, because the app isn't code-signed. Click **More info → Run
 - **Your token** is never written to the log, shown on screen, or put on a command line.
 - **Your password** is never asked for. The widget has no login of its own.
 - **On macOS** the widget only *reads* Claude Code's sign-in from the Keychain and never changes it.
-- **Claude Code activity** (Windows) is read from Claude Code's local logs and never leaves your computer.
+- **Claude Code activity** is read from Claude Code's local logs and never leaves your computer.
 
 > **Not an official Anthropic product.** The widget uses the same usage endpoint that Claude Code's `/usage` command uses. Anthropic doesn't document it, so a change on their side could break the widget until it's updated.
 
@@ -304,7 +310,7 @@ flowchart LR
     CC["Claude Code<br/>(signed in once)"] -- "sign-in token" --> W["Claude Usage Widget"]
     W -- "every 2 minutes" --> API["api.anthropic.com<br/>usage endpoint"]
     API -- "session % · weekly % · reset times" --> W
-    LOGS["Claude Code logs<br/>~/.claude/projects"] -. "activity (Windows)" .-> W
+    LOGS["Claude Code logs<br/>~/.claude/projects"] -. "activity" .-> W
     W --> UI["Pill and card<br/>or menu bar"]
     W --> H["history.jsonl<br/>(forecast)"]
 ```
@@ -396,7 +402,7 @@ rust/                 Windows app (native Rust): the one that gets installed
   src/install.rs        the self-installer
 macos/                macOS menu bar app (Swift)
   Sources/UsageCore/    shared logic, ported from rust/src/model.rs and data/
-  Sources/ClaudeUsageWidget/   the app: menu bar, popover, settings, sign-in
+  Sources/ClaudeUsageWidget/   the app: menu bar, details card, settings, sign-in
   scripts/              build the .app, the DMG and the icon
 shared/fixtures/      rules both apps are tested against
 cuw/                  original Python version (fallback)
