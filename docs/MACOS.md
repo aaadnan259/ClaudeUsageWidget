@@ -125,10 +125,17 @@ Shown when there are no numbers at all; with cached numbers the card keeps showi
 - `--snapshot`: all four screens in dark and light.
 - Live with fake data only (fake `CLAUDE_CONFIG_DIR`, `CUW_NO_KEYCHAIN`, loopback mock server): no folder → "Set up", no requests; folder created → "Sign in", no requests; fake sign-in file written → one request after 2 s; rejected → "Expired", not re-sent in 53 s; file replaced → picked up after 9.5 s; replaced 1 s after a rejection → sent 20.3 s after it; expired by date → no request, valid file picked up after 11 s. The fake values appeared in no log.
 
+**Tested on the real account (Intel Mac, 2026-12-04, build `f09edc6` installed as the working app)**
+- Claude Code signed out with `claude auth logout` and the widget's history moved aside (restored afterwards): menu bar "Sign in to see limits", log `sign-in: none found`, no request sent.
+- **Check again** clicked in the running app: logged as a refresh request, no error.
+- **Setup guide** clicked: the README opened in the browser.
+- New `/login` in Terminal: Claude Code created its Keychain item at 21:11:40 and the widget fetched real numbers at 21:11:44 with no restart. **No Keychain or password dialog appeared** (the user saw none; a window watcher running from 21:11:22 saw none either).
+- No warnings in the log; the first launch of the new build was rate-limited once (429) and recovered by itself.
+
 **Not tested**
-- Clicking Check again and Setup guide.
-- Pickup from the Keychain (stamp and read): the live tests switched the Keychain off so the real sign-in couldn't be used.
+- The "Set up Claude Code first" screen on a real Mac (needs no `~/.claude` folder; moving the real one would disturb Claude Code).
 - The denied state with a real Keychain prompt (exit codes 51/128 are still assumed).
+- A prompt answered "Allow" once rather than "Always Allow" (the item-date check is built to avoid re-reading then).
 - A first run by a non-technical person.
 
 ## v1.0 hardening (Mac)
