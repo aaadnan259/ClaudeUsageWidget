@@ -36,6 +36,8 @@ pub const WM_APP_UPDATE: u32 = 0x8001;
 pub const WM_APP_SHOW: u32 = 0x8003;
 /// Same as the menu's "Refresh now" (scripts and tests).
 pub const WM_APP_REFRESH: u32 = 0x8004;
+/// The README section that explains how to install Claude Code and sign in.
+const SETUP_GUIDE_URL: &str = "https://github.com/aaadnan259/ClaudeUsageWidget#before-you-start";
 const TICK_TIMER: usize = 1;
 const ANIM_TIMER: usize = 2;
 const CARD_ANIM_TIMER: usize = 3;
@@ -254,6 +256,7 @@ pub fn run(demo: bool) -> windows::core::Result<()> {
 fn no_data_reason(status: &str, error: &str) -> String {
     match status {
         "loading" => "connecting…".into(),
+        "setup" => "Claude Code isn't set up: install it, run `claude`, then /login".into(),
         "signin" => "not signed in: run `claude`, then /login".into(),
         "expired" => "sign-in expired: run `claude`, then /login".into(),
         _ if !error.is_empty() => error.to_string(),
@@ -969,6 +972,11 @@ impl App {
                 self.save_settings(ch);
             }
             Some(Hit::Folder) => W::open_folder(&data_dir()),
+            Some(Hit::Retry) => {
+                logf!("check again clicked");
+                self.limits.refresh_now();
+            }
+            Some(Hit::Guide) => W::open_url(SETUP_GUIDE_URL),
             Some(Hit::Quit) => {
                 self.quit();
                 return;

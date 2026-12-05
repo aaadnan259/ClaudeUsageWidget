@@ -146,6 +146,7 @@ pub fn freshness(status: &str, error: &str, updated: Option<f64>, has_rows: bool
     let mut reason = match status {
         "expired" => "Sign-in expired".to_string(),
         "signin" => "Not signed in".to_string(),
+        "setup" => "Claude Code not set up".to_string(),
         _ if !error.is_empty() => error.to_string(),
         _ => "Not updated recently".to_string(),
     };
@@ -434,6 +435,7 @@ mod tests {
         assert_eq!(s.reason, "Connecting");
         assert_eq!(s.label, "Last updated just now");
         assert_eq!(freshness("ok", "", None, false, 120.0, n).state, FreshState::None);
+        assert_eq!(freshness("setup", "", Some(n - 30.0), true, 120.0, n).reason, "Claude Code not set up");
     }
 
     #[test]

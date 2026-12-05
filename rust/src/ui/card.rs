@@ -45,6 +45,10 @@ pub enum Hit {
     StatsTip,
     PeakTip,
     StaleTip,
+    /// "Check again" on an empty-state screen (= Refresh now).
+    Retry,
+    /// "Setup guide": the README's "Before you start" section.
+    Guide,
 }
 
 /// A hit-test rectangle (x, y, w, h in DIPs) and what it is.
@@ -68,14 +72,36 @@ pub struct CardView {
     point: Cell<Option<(f32, f32, bool, super::gfx::Rgba)>>,
 }
 
-fn empty_text(m: &Model) -> (&'static str, String) {
-    match m.status.as_str() {
-        "signin" => ("Not signed in yet", "Open a terminal, run claude and type /login once. Your real limits appear here.".into()),
-        "expired" => ("Your sign-in expired", "Run claude and /login again.".into()),
+/// The first-run and problem screens (no numbers to show). The widget never asks for a
+/// password or token: it uses Claude Code's own sign-in, which the user makes in a terminal.
+fn empty_text(status: &str, error: &str) -> (&'static str, String) {
+    const DESKTOP: &str = "Signing in to the Claude desktop app isn't enough: the widget uses Claude Code's sign-in.";
+    match status {
+        "setup" => ("Set up Claude Code first", format!(
+            "The widget reads your limits through Claude Code, Anthropic's command-line tool.\n\
+             1. Install Claude Code (see Setup guide).\n\
+             2. In a terminal, run claude and type /login.\n\
+             3. Your limits appear here within seconds.\n{DESKTOP}")),
+        "signin" => ("Sign in to Claude Code", format!(
+            "1. Open a terminal and run claude.\n\
+             2. Type /login and finish in your browser.\n\
+             3. Your limits appear here within seconds, no restart needed.\n{DESKTOP}")),
+        "expired" => ("Your sign-in expired", "Run claude in a terminal: it renews the sign-in, and the widget \
+             picks it up by itself. If it asks, type /login.".into()),
         "loading" => ("Loading…", String::new()),
-        _ => ("Can't reach Anthropic", m.error.clone()),
+        _ => ("Can't reach Anthropic", error.to_string()),
     }
 }
+
+/// The buttons under an empty-state message.
+fn empty_buttons(status: &str) -> &'static [(&'static str, Hit)] {
+    match status {
+        "setup" | "signin" | "expired" => &[("Check again", Hit::Retry), ("Setup guide", Hit::Guide)],
+        "loading" => &[],
+        _ => &[("Check again", Hit::Retry)],
+    }
+}
+const EMPTY_BTN_H: f32 = 33.0;
 
 impl CardView {
     pub fn new() -> CardView {
@@ -145,9 +171,10 @@ impl CardView {
 
     fn limits_h(&self, g: &Gfx, m: &Model) -> f32 {
         if m.rows.is_empty() {
-            let (_, s) = empty_text(m);
+            let (_, s) = empty_text(&m.status, &m.error);
             let sh = if s.is_empty() { 0.0 } else { 4.0 + g.wrapped_height(&s, 12.5, 400, CW, 18.75) };
-            return 6.0 + 19.0 + sh + 2.0;
+            let bh = if empty_buttons(&m.status).is_empty() { 0.0 } else { 12.0 + EMPTY_BTN_H };
+            return 6.0 + 19.0 + sh + bh + 2.0;
         }
         if self.view == "bars" { BARS_ROW * m.rows.len() as f32 } else { RINGS_H }
     }
@@ -278,14 +305,33 @@ impl CardView {
     }
 
     fn draw_empty(&self, c: &Canvas, t: &Theme, m: &Model, y: f32) {
-        let (title, sub) = empty_text(m);
+        let (title, sub) = empty_text(&m.status, &m.error);
         if let Some(b) = c.solid_brush(t.fg) {
             c.text(title, 14.0, W650, PAD_X, y + 6.0, CW, 19.0, Align::Left, &b, &[]);
         }
-        if !sub.is_empty()
-            && let Some(b) = c.solid_brush(t.sub) {
-                c.text_wrapped(&sub, 12.5, 400, PAD_X, y + 6.0 + 19.0 + 4.0, CW, 18.75, &b);
+        let mut by = y + 6.0 + 19.0;
+        if !sub.is_empty() {
+            if let Some(b) = c.solid_brush(t.sub) {
+                c.text_wrapped(&sub, 12.5, 400, PAD_X, by + 4.0, CW, 18.75, &b);
             }
+            by += 4.0 + c.g.wrapped_height(&sub, 12.5, 400, CW, 18.75);
+        }
+        let btns = empty_buttons(&m.status);
+        if btns.is_empty() {
+            return;
+        }
+        by += 12.0;
+        let n = btns.len() as f32;
+        let bw = (CW - 8.0 * (n - 1.0)) / n;
+        for (i, (label, hit)) in btns.iter().enumerate() {
+            let x = PAD_X + i as f32 * (bw + 8.0);
+            let hover = self.hover.borrow().as_ref() == Some(hit);
+            c.fill_rect(x, by, bw, EMPTY_BTN_H, 10.0, if hover { t.track } else { t.chip });
+            if let Some(b) = c.solid_brush(t.fg) {
+                c.text(label, 12.5, W600, x, by, bw, EMPTY_BTN_H, Align::Center, &b, &[]);
+            }
+            self.add_hit((x, by, bw, EMPTY_BTN_H), hit.clone());
+        }
     }
 
     // ------------------------------------------------------------ limits
@@ -627,7 +673,26 @@ pub fn needs_compact(height_dip: f32, scale: f32, avail_px: i32) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{needs_compact, partial};
+    use super::{Hit, empty_buttons, empty_text, needs_compact, partial};
+
+    #[test]
+    fn first_run_screens() {
+        assert_eq!(empty_text("setup", "").0, "Set up Claude Code first");
+        assert!(empty_text("setup", "").1.contains("Install Claude Code"));
+        assert_eq!(empty_text("signin", "").0, "Sign in to Claude Code");
+        assert!(empty_text("signin", "").1.contains("/login"));
+        assert_eq!(empty_text("expired", "Sign-in expired").0, "Your sign-in expired");
+        assert_eq!(empty_text("error", "Offline"), ("Can't reach Anthropic", "Offline".to_string()));
+        for s in ["setup", "signin", "expired"] {
+            let b: Vec<&Hit> = empty_buttons(s).iter().map(|(_, h)| h).collect();
+            assert_eq!(b, [&Hit::Retry, &Hit::Guide], "{s}");
+            // never asks for secrets
+            let t = empty_text(s, "").1.to_lowercase();
+            assert!(!t.contains("password") && !t.contains("token") && !t.contains("paste"), "{s}");
+        }
+        assert_eq!(empty_buttons("error").len(), 1);
+        assert!(empty_buttons("loading").is_empty());
+    }
 
     #[test]
     fn compact_only_when_the_card_would_not_fit() {

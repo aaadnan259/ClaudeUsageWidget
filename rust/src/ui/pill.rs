@@ -246,13 +246,15 @@ impl PillView {
     fn draw_message(&self, c: &mut Canvas, t: &Theme, m: &Model, w: f32, h: f32) {
         let (title, sub) = match m.status.as_str() {
             "loading" => ("Claude usage", "Loading…".to_string()),
+            "setup" => ("Set up Claude Code", "Then claude → /login".to_string()),
             "signin" => ("Sign in to see limits", "Run claude → /login".to_string()),
             "expired" => ("Sign-in expired", "Run claude → /login".to_string()),
             "error" => ("Claude usage", if m.error.is_empty() { "Can't reach Anthropic".to_string() } else { m.error.clone() }),
             _ => ("Claude usage", String::new()),
         };
+        // The sign-in steps matter more than today's count, and both don't fit the pill.
         let sub = match (&self.today, m.status.as_str()) {
-            (Some(td), s) if s != "loading" => format!("{sub} · {td} today"),
+            (Some(td), s) if !matches!(s, "loading" | "setup" | "signin" | "expired") => format!("{sub} · {td} today"),
             _ => sub,
         };
         Self::spark(c, t, 12.0, (h - 16.0) / 2.0, 16.0);
