@@ -52,7 +52,7 @@ public struct AppSettings: Equatable, Sendable {
     public var alertOnReset = true
     public var alertOnForecast = true
     public var showModelLimits = false
-    public var theme: Theme = .dark
+    public var theme: Theme = .auto // follows the system, as on Windows; a saved choice is kept
     /// macOS: show the weekly % next to the session % in the menu bar.
     public var menuBarShowsWeekly = false
 

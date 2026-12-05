@@ -21,10 +21,14 @@ final class UsageStore: ObservableObject {
     @Published private(set) var credentialSource: CredentialReader.Source = .none
     /// Claude Code activity from its local logs; nil until the first scan.
     @Published private(set) var stats: ActivityScanner.Stats?
+    /// Launch at login, as macOS reports it.
+    @Published private(set) var loginItem: LoginItemState = .off
     /// "rings" or "bars", kept in state.json as on Windows.
     @Published private(set) var cardView: String
 
     let demo: Bool
+    /// CUW_DEMO_NO_CHIP (only with --demo): no "Demo" markings, for README screenshots.
+    var plainDemo: Bool { demo && ProcessInfo.processInfo.environment["CUW_DEMO_NO_CHIP"] != nil }
     let history: History
     private let client = UsageClient()
     private var cachedCreds: OAuthCredentials?
@@ -93,6 +97,21 @@ final class UsageStore: ObservableObject {
         wakeRequested = true
     }
 
+    /// Read it again: the person may have changed it in System Settings.
+    func refreshLoginItem() {
+        guard !demo else { return }
+        let s = LoginItem.state
+        if s != loginItem { loginItem = s }
+    }
+
+    func setLaunchAtLogin(_ on: Bool) {
+        // demo only moves the switch; nothing is registered
+        guard !demo else { loginItem = on ? .on : .off; return }
+        guard LoginItem.blocker == nil else { return }
+        LoginItem.set(on)
+        refreshLoginItem()
+    }
+
     func toggleCardView() {
         cardView = cardView == "bars" ? "rings" : "bars"
         if !demo { CardState.saveView(cardView, to: Paths.stateFile) }
@@ -110,6 +129,7 @@ final class UsageStore: ObservableObject {
     }
 
     func popoverDidOpen() {
+        refreshLoginItem()
         popoverOpenUntil = epochNow() + 300
         rebuild()
         scanLogs()
@@ -245,7 +265,7 @@ final class UsageStore: ObservableObject {
             setStatus(.expired, "Sign-in expired")
             return // don't send a token we know is dead
         }
-        let wait = lastRequest + UsageAPI.minGap - epochNow()
+        let wait = pickupWait(status: snapshot.status, lastRequest: lastRequest, now: epochNow())
         if wait > 0 { try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000)) }
         if early { Log.info("early refresh: request sent") }
         isRefreshing = true

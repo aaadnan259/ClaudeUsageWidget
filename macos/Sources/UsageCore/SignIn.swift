@@ -85,6 +85,14 @@ public func signInRecheck(_ status: FetchStatus) -> Double? {
     }
 }
 
+/// How long to hold a newly found sign-in so requests stay `minGap` apart. Only for a
+/// pickup while signed out: offline retries (10 s first) and the others keep their own
+/// schedule, as on Windows.
+public func pickupWait(status: FetchStatus, lastRequest: Double, now: Double) -> Double {
+    guard signInRecheck(status) != nil else { return 0 }
+    return max(lastRequest + UsageAPI.minGap - now, 0)
+}
+
 /// Decides when the stored sign-in is worth reading again, and keeps a rejected one from
 /// being re-sent. `stamp` describes the sources without their secrets (item dates, file
 /// time): if it hasn't changed there is nothing new to read, so macOS isn't asked again.

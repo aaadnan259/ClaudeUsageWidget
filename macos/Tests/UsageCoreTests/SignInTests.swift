@@ -62,6 +62,15 @@ final class FirstRunTests: XCTestCase {
         XCTAssertNil(signInRecheck(.ok))
     }
 
+    func testOnlyASignInPickupWaitsForTheMinimumGap() {
+        XCTAssertEqual(pickupWait(status: .expired, lastRequest: 100, now: 105), 15)
+        XCTAssertEqual(pickupWait(status: .signin, lastRequest: 100, now: 130), 0)
+        // offline retries start after 10 s: the gap must not stretch them to 20
+        XCTAssertEqual(pickupWait(status: .error, lastRequest: 100, now: 110), 0)
+        XCTAssertEqual(pickupWait(status: .ok, lastRequest: 100, now: 101), 0)
+        XCTAssertEqual(UsageAPI.offlineRetry(1), 10)
+    }
+
     func testReadsAgainOnlyWhenSomethingChanged() {
         var w = SignInWatch()
         XCTAssertTrue(w.shouldRead(stamp: "a", now: 0))

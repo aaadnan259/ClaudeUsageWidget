@@ -28,6 +28,7 @@ enum Diagnostics {
         line("Claude Usage Widget \(AppInfo.version) diagnostics")
         line("Data folder: \(Paths.dataDir.path)")
         line("Claude Code folder: \(Paths.claudeDir.path)")
+        line("Launch at login: \(LoginItem.blocker ?? LoginItem.state.rawValue)")
         line("")
         line("1. Sign-in")
         if let p = ProcessInfo.processInfo.environment["CUW_CREDS_PATH"], !p.isEmpty {

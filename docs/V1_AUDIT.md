@@ -64,7 +64,7 @@ Merged: Windows in #6, the Mac in #10 (see ARCHITECTURE "First-run screens, Wind
 - [ ] First-run journey tested by a non-technical user, on both platforms.
 
 ### B. Usage labels (Phase 4)
-Done on both: Windows in #13, the Mac in #14, with the same words ("PC" / "Mac"; the tooltip was compared character for character). Not yet seen in the real Mac popover (height, tooltip on hover): needs the #14 build installed on the Mac.
+Done on both: Windows in #13, the Mac in #14, with the same words ("PC" / "Mac"; the tooltip was compared character for character). Seen in the real Mac popover on 2026-12-05 (Intel Mac): the new heading and line, and the tooltip on hover.
 - [x] Review the real labels in both cards. Windows reviewed (demo card screenshot); the limits keep their labels, and the activity section was the ambiguous part. Mac (#14): same change, reviewed in `--snapshot` PNGs, light and dark.
 - [x] Windows: separate account-wide usage from this device's activity. The section is headed "Claude Code on this PC", with "Local estimate · claude.ai and other devices not included" under it. Mac: done, headed "Claude Code on this Mac" with the same line (fits on one line, 298 of 320 pt, in the snapshots).
 - [x] Windows: say that claude.ai chats count toward the plan % but not toward local activity (the line under the heading, and the tiles' tooltip). The README's "What the numbers mean" already says it for both. Mac: done, same line and tooltip.
@@ -73,14 +73,14 @@ Done on both: Windows in #13, the Mac in #14, with the same words ("PC" / "Mac";
 ### C. macOS verification
 - [ ] Apple Silicon (physical)
 - [ ] macOS 14
-- [ ] Keychain Deny, then recovery
+- [x] Keychain Deny, then recovery. Evidence: Intel Mac, 2026-12-05, login keychain locked: one macOS dialog, cancelled → "Keychain access was denied" (so the exit status was 51 or 128), no further prompts; Check again → second dialog, password → real numbers 7 s after the click. A per-item prompt answered "Allow" once can't be produced on this Mac and stays untested.
 - [ ] Real sign-in with a custom `CLAUDE_CONFIG_DIR`
 - [ ] Heatmap paging through older weeks
 - [ ] Clean install from a downloaded DMG
-- [ ] Launch at login (not built yet, MACOS.md: Phase 5)
-- [ ] Notifications / alerts (not built yet, MACOS.md: Phase 5)
+- [ ] Launch at login: built (owner decision 2026-12-05). On the Intel Mac the switch turned it on (macOS reports "on") and it stayed on after the app was replaced; a start after a real log-in is NOT yet observed.
+- [ ] Notifications / alerts: DEFERRED past v1.0 (owner decision 2026-12-05).
 - [ ] Dark and light appearance
-- [ ] Refresh and recovery with a real account
+- [x] Refresh and recovery with a real account. Evidence: Intel Mac, 2026-12-05: expired sign-in shown greyed, recovered after running `claude` with no restart; Wi-Fi off 4 min → "Offline", greyed, forecast paused; fetched again 28 s after Wi-Fi returned, without a click.
 - Done so far: Intel Mac with a real account (theme, refresh throttle, card, CPU and memory fixes; see MACOS.md). `cf957bd` DMG installed on the Intel Mac 2026-12-04: menu bar % shown, fetched every 2 minutes, no warnings in the log over 48 minutes, footprint 17 MB. Card and Refresh on that build confirmed the same day: the card opened, and Refresh clicked at 20:49:50 was deferred to keep the 20 s gap and sent at 20:50:02, with no warnings. Signed-out journey on the real account (build `f09edc6`): see MACOS.md.
 
 ### D. Windows verification
