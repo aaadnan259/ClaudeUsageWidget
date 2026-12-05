@@ -331,7 +331,7 @@ flowchart LR
 - It reads `~/.claude/projects/**/*.jsonl`, which Claude Code writes, CLI and desktop Code tab alike.
   - It keeps a byte offset per file and reads only appended data.
   - A partial last line is buffered until its newline arrives.
-  - If a file shrinks, it's re-read from the start.
+  - If a file shrinks, it's re-read from the start. The Rust app also re-reads it when it's another file under the same name (its Windows file ID changed: renamed over, or deleted and created again), and forgets files that are gone.
   - Files untouched for more than `KEEP_DAYS` (29) days are skipped, and older events are dropped from memory.
 - Only lines containing `"usage"` are parsed.
   - Event key: `(message.id, requestId)`, which de-duplicates streamed repeats. A line with neither id is keyed by a hash of its content, so an exact repeat counts once but different lines don't merge into one event.
@@ -546,6 +546,7 @@ What's left: about 72 MB is Python plus .NET/WinForms, about 37 MB the WebView2 
 24. **`CUW_USAGE_URL` / `CUW_TOKEN_URL` only accept loopback URLs** (`http(s)://127.0.0.1`, `localhost` or `[::1]`, with no user info). Anything else is ignored with a log warning that doesn't include the value. The sign-in token is sent to these URLs, so don't loosen `is_loopback_url` (`rust/src/data/fetch.rs`) to make a test easier.
 25. **curl is called with `-q` first** (ignore any `.curlrc`), `--proto =https,http`, and never `-L`. A `.curlrc` could otherwise add redirects or a proxy, and a followed redirect could forward the token.
 26. **A rejected sign-in is held** (`LimitsFetcher.held`). Refreshes the user asks for go through `refresh_by_user()`, which also clears the hold; automatic ones (wake, reset, settings) use `refresh_now()` and must not, or a dead sign-in is re-sent after every wake.
+27. **Heatmap days start at `day_start()`** (`rust/src/data/logs.rs`), never `with_hour(0)` or a plain local midnight. In zones whose clocks skip midnight (Havana, Santiago) that time doesn't exist, and the old fallback to the current time moved the day boundaries. `compute_in(at, tz)` takes "today" from `at`, so tests can pin a date and a zone (`chrono-tz`, test-only).
 
 ---
 
@@ -791,6 +792,11 @@ Details and test notes: [MACOS.md](MACOS.md) ("v1.0 hardening (Mac)").
 - **License:** MIT (owner's decision).
 - **Dependabot:** `.github/dependabot.yml`, monthly grouped PRs for GitHub Actions and the Rust crates. CodeQL and code signing deferred (see `docs/V1_AUDIT.md` S8/S9).
 - **First Dependabot updates (#8, #9):** GitHub Actions versions, and the `windows` crates 0.62 → 0.101. 0.101 renamed `Vector2`'s fields to `x`/`y` (one line in `ui/gfx.rs`).
+
+### Activity scanner tests, Windows (2026-12-05, branch `v1-rust-scanner-tests`)
+- **Tests:** `rust/src/data/logs_robustness.rs` ports the Mac's `ScannerRobustnessTests.swift` case for case: truncated, replaced and deleted files, a second thread writing while scanning, 200 projects with nested folders, time zones, daylight saving (including zones that skip midnight) and four weeks of files with known answers. `chrono-tz` is a dev-dependency only. `cargo test`: 57 passed.
+- **Fixed (three tests failed first):** a file renamed over a log's name was read from the old position, and one deleted and created again at the same length was never read; the scanner now keeps each file's Windows file ID (`GetFileInformationByHandle`, feature `Win32_Storage_FileSystem`) and drops files that are gone. In zones whose clocks skip midnight the day boundaries were wrong on the day of the change (see gotcha 27).
+- **Cost:** every recent log is opened on each scan to read its ID. Rescanning the real logs (66 files) takes 10–12 ms, as before; the older weeks' totals are unchanged.
 
 ### Phase 5, Windows part (2026-12-05, branch `v1-phase5-windows`)
 - **Screenshots:** moved to `docs/images/windows/` and retaken from `63c80d4` (the Phase 4 labels): card rings/bars/settings in dark and `-light`, `first-run-setup|signin|expired`, `pill`, `pill-states`. `rust/scripts/readme_screenshots.py` takes them from `--demo` with made-up Claude Code logs (`CUW_PROJECTS_DIR`), one temporary `CUW_DATA_DIR` per shot. The names match `docs/images/macos/` where both apps have the view.

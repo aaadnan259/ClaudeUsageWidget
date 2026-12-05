@@ -19,6 +19,7 @@ version = "0.101.0"
 features = [
     "Win32_Foundation",
     "Win32_Storage",
+    "Win32_Storage_FileSystem",
     "Win32_Storage_EnhancedStorage",
     "Win32_System_Com_StructuredStorage",
     "Win32_System_Variant",
@@ -54,3 +55,6 @@ codegen-units = 1
 # replaces the fetcher; the log scanner catches its own), not the whole widget
 panic = "unwind"
 strip = true
+
+[dev-dependencies]
+chrono-tz = "0.10.4"
