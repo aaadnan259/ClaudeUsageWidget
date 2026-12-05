@@ -764,4 +764,5 @@ The user chose a fully native rewrite: Direct2D + DirectComposition, real Window
 - **Activity undercount fixed:** lines with neither `message.id` nor `requestId` no longer collapse into one event (§ on the log scanner). Unit-tested.
 - **CI:** `actions/checkout`, `upload-artifact` and `download-artifact` are pinned by commit SHA.
 - **README:** the privacy section lists every host: `api.anthropic.com`, plus `console.anthropic.com` / `platform.claude.com` for sign-in renewal on Windows.
+- **`CLAUDE_CONFIG_DIR` honoured:** when it's set, Claude Code keeps `.credentials.json` and `projects\` there, and the widget now looks there too (before, it always used `%USERPROFILE%\.claude`). Unit-tested (`claude_dir_from`). Not tried against a real custom-folder sign-in.
 - **Mac counterparts** (loopback-only `CUW_USAGE_URL`, refusing redirects, the same activity fix, the `CLAUDE_CONFIG_DIR` Keychain name) are done in the Mac session.

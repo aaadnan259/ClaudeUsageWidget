@@ -53,7 +53,7 @@ pub fn is_loopback_url(url: &str) -> bool {
 fn test_override(var: &str) -> Option<String> {
     let v = std::env::var(var).ok()?;
     if is_loopback_url(&v) {
-        Some(v)
+        Some(v.trim().to_string()) // the URL that was checked, as on the Mac
     } else {
         logf!("WARNING {var} ignored: test overrides must point at 127.0.0.1, localhost or [::1]");
         None
@@ -606,6 +606,10 @@ mod tests {
             "file:///C:/x",
             "127.0.0.1:8765",
             "",
+            // also in the Mac test: backslash, an unclosed bracket, an @ with a combining mark
+            "http://localhost\\@evil.com/",
+            "http://[::1/",
+            "http://localhost:1@\u{301}evil.com/",
         ] {
             assert!(!is_loopback_url(bad), "{bad}");
         }
