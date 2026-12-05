@@ -3,6 +3,8 @@
 pub mod fetch;
 pub mod logs;
 pub mod history;
+#[cfg(test)]
+mod logs_robustness;
 
 use chrono::{DateTime, NaiveDateTime, SecondsFormat, Utc};
 

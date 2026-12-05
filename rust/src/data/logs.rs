@@ -6,7 +6,7 @@
 use crate::config::{Store, projects_dir};
 use crate::data::{now, parse_iso};
 use crate::logf;
-use chrono::{Duration as CDuration, Local, TimeZone, Timelike};
+use chrono::{DateTime, Duration as CDuration, Local, NaiveDate, TimeZone, Timelike};
 use serde::Deserialize;
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -65,8 +65,37 @@ pub struct Stats {
 pub struct Scanner {
     offsets: HashMap<PathBuf, u64>,
     partial: HashMap<PathBuf, Vec<u8>>,
+    /// Which file each path was when it was read, to notice another file under the same name.
+    ids: HashMap<PathBuf, u64>,
     /// (message id, request id) -> (epoch, tokens, session)
     pub events: HashMap<(String, String), (f64, f64, String)>,
+}
+
+/// The file's identity on its volume (Windows file ID); a file renamed over this path, or
+/// deleted and created again, has a different one.
+#[cfg(windows)]
+fn file_id(f: &fs::File) -> Option<u64> {
+    use std::os::windows::io::AsRawHandle;
+    use windows::Win32::Foundation::HANDLE;
+    use windows::Win32::Storage::FileSystem::{BY_HANDLE_FILE_INFORMATION, GetFileInformationByHandle};
+    let mut i = BY_HANDLE_FILE_INFORMATION::default();
+    unsafe { GetFileInformationByHandle(HANDLE(f.as_raw_handle()), &mut i) }.ok()?;
+    let idx = (i.nFileIndexHigh as u64) << 32 | i.nFileIndexLow as u64;
+    Some(idx ^ (i.dwVolumeSerialNumber as u64).rotate_left(48))
+}
+
+#[cfg(not(windows))]
+fn file_id(_: &fs::File) -> Option<u64> {
+    None
+}
+
+/// The first moment of a calendar day: midnight, or where the clocks skip midnight (a
+/// daylight-saving change at 0:00, as in Havana or Santiago), the first time that exists.
+fn day_start<Tz: TimeZone>(tz: &Tz, d: NaiveDate) -> DateTime<Tz> {
+    let midnight = d.and_hms_opt(0, 0, 0).unwrap();
+    (0..=96)
+        .find_map(|q| tz.from_local_datetime(&(midnight + CDuration::minutes(15 * q))).earliest())
+        .unwrap_or_else(|| tz.from_utc_datetime(&midnight))
 }
 
 fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
@@ -83,9 +112,19 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
 
 impl Scanner {
     pub fn scan(&mut self, root: &Path) {
-        let cutoff = now() - KEEP_DAYS * 86400.0;
+        self.scan_at(root, now());
+    }
+
+    /// `scan` with "now" given, so tests can use a fixed date.
+    pub fn scan_at(&mut self, root: &Path, now: f64) {
+        let cutoff = now - KEEP_DAYS * 86400.0;
         let mut files = Vec::new();
         walk(root, &mut files);
+        // forget files that are gone, so one created again under the name is read from the start
+        let present: HashSet<&PathBuf> = files.iter().collect();
+        self.offsets.retain(|p, _| present.contains(p));
+        self.partial.retain(|p, _| present.contains(p));
+        self.ids.retain(|p, _| present.contains(p));
         for path in files {
             let Ok(md) = fs::metadata(&path) else { continue };
             let size = md.len();
@@ -93,15 +132,20 @@ impl Scanner {
             if !self.offsets.contains_key(&path) && mtime < cutoff {
                 continue;
             }
+            let Ok(mut f) = fs::File::open(&path) else { continue };
             let mut off = *self.offsets.get(&path).unwrap_or(&0);
-            if size < off {
-                off = 0; // truncated or replaced: read again
+            let id = file_id(&f);
+            if size < off || (id.is_some() && self.ids.get(&path).is_some_and(|known| Some(*known) != id)) {
+                off = 0; // truncated, or another file under this name: read it from the start
                 self.partial.remove(&path);
             }
+            if let Some(id) = id {
+                self.ids.insert(path.clone(), id);
+            }
             if size == off {
+                self.offsets.insert(path, off);
                 continue;
             }
-            let Ok(mut f) = fs::File::open(&path) else { continue };
             if f.seek(SeekFrom::Start(off)).is_err() {
                 continue;
             }
@@ -154,13 +198,19 @@ impl Scanner {
     }
 
     pub fn compute(&self, at: f64) -> Stats {
-        let today0 = Local::now().with_hour(0).and_then(|d| d.with_minute(0)).and_then(|d| d.with_second(0))
-            .and_then(|d| d.with_nanosecond(0)).unwrap_or_else(Local::now);
+        self.compute_in(at, &Local)
+    }
+
+    /// `compute` in a given time zone, with "today" taken from `at`, so tests can use a
+    /// fixed date and real time-zone rules.
+    pub fn compute_in<Tz: TimeZone>(&self, at: f64, tz: &Tz) -> Stats
+    where
+        Tz::Offset: std::fmt::Display,
+    {
+        let today_date = tz.from_utc_datetime(&DateTime::from_timestamp(at.floor() as i64, 0).unwrap_or_default().naive_utc()).date_naive();
         let nd = WEEKS * 7;
         // calendar days, oldest first; the last 7 are "this week" (today and the 6 before)
-        let days: Vec<chrono::DateTime<Local>> = (0..nd).rev()
-            .map(|i| Local.from_local_datetime(&(today0.naive_local() - CDuration::days(i as i64))).earliest().unwrap_or(today0))
-            .collect();
+        let days: Vec<DateTime<Tz>> = (0..nd).rev().map(|i| day_start(tz, today_date - CDuration::days(i as i64))).collect();
         let starts: Vec<f64> = days.iter().map(|d| d.timestamp() as f64).collect();
         let mut dheat = vec![[0f64; 24]; nd];
         let (mut today, mut msgs, mut week, mut burn) = (0.0, 0u64, 0.0, 0.0);
@@ -168,7 +218,7 @@ impl Scanner {
         for (ts, tok, sess) in self.events.values() {
             if *ts >= starts[0] {
                 let di = starts.partition_point(|s| *s <= *ts) - 1;
-                let hour = Local.timestamp_opt(*ts as i64, 0).single().map(|d| d.hour() as usize).unwrap_or(0);
+                let hour = tz.timestamp_opt(*ts as i64, 0).single().map(|d| d.hour() as usize).unwrap_or(0);
                 dheat[di][hour] += tok;
                 if di >= nd - 7 {
                     week += tok;
