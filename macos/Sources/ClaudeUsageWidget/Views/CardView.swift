@@ -53,6 +53,7 @@ struct CardView: View {
             Button("Quit Claude Usage Widget") { NSApp.terminate(nil) }
         }
         .background(WindowVisibility { visible in visibilityChanged(visible) })
+        .background(EscToClose())
         .onAppear { if settingsInitiallyOpen { settingsOpen = true } }
     }
 
