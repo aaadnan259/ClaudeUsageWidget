@@ -33,7 +33,8 @@ enum Diagnostics {
         if let p = ProcessInfo.processInfo.environment["CUW_CREDS_PATH"], !p.isEmpty {
             line("   Test override CUW_CREDS_PATH: reading \(p) (the Keychain is skipped).")
         } else {
-            line("   Looking in the login Keychain (service \"\(CredentialReader.keychainService)\"). If macOS asks, that's the Keychain asking.")
+            let names = CredentialReader.keychainServices.map { "\"\($0)\"" }.joined(separator: ", then ")
+            line("   Looking in the login Keychain (service \(names)). If macOS asks, that's the Keychain asking.")
         }
         let r = CredentialReader.read()
         guard let c = r.credentials else {
@@ -41,7 +42,7 @@ enum Diagnostics {
             line("   Fix: run `claude` in Terminal and sign in with /login, then try again.")
             return 2
         }
-        line("   Found in: \(r.source.rawValue)")
+        line("   Found in: \(r.source.rawValue)\(r.service.map { " (\"\($0)\")" } ?? "")")
         line("   Plan: \(c.plan ?? "unknown")")
         line("   Refresh token present: \(c.hasRefreshToken ? "yes" : "no") (the widget never uses it)")
         let now = epochNow()
@@ -54,8 +55,9 @@ enum Diagnostics {
             line("   Access token has no expiry time")
         }
         line("")
-        line("2. Usage endpoint (\(UsageClient().url.absoluteString), one request)")
-        switch await UsageClient().fetch(token: c.accessToken) {
+        let client = UsageClient()
+        line("2. Usage endpoint (\(client.url.absoluteString), one request)")
+        switch await client.fetch(token: c.accessToken) {
         case .success(let json):
             let windows = UsageAPI.parse(json, showModelLimits: true)
             if windows.isEmpty {

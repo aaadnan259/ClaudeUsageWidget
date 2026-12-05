@@ -6,7 +6,8 @@ import UsageCore
 ///
 /// Where it looks, in order:
 /// 1. The login Keychain item Claude Code creates on macOS (generic password, service
-///    `Claude Code-credentials`). It's read with Apple's `/usr/bin/security` tool, the same
+///    `Claude Code-credentials`; with `CLAUDE_CONFIG_DIR` set, the suffixed name first,
+///    see `ClaudeKeychain`). It's read with Apple's `/usr/bin/security` tool, the same
 ///    way Claude Code writes it. If macOS shows a Keychain prompt, that's macOS asking, not
 ///    this app; "Deny" is respected (the widget then waits 30 minutes, or for "Refresh",
 ///    before asking again).
@@ -15,7 +16,9 @@ import UsageCore
 ///
 /// The token travels over a pipe: never on a command line, in the log or on disk.
 enum CredentialReader {
-    static let keychainService = "Claude Code-credentials"
+    static var keychainServices: [String] {
+        ClaudeKeychain.serviceNames(configDir: ProcessInfo.processInfo.environment["CLAUDE_CONFIG_DIR"])
+    }
 
     enum Source: String, Sendable {
         case keychain = "macOS Keychain"
@@ -26,6 +29,8 @@ enum CredentialReader {
     struct Result: Sendable {
         var credentials: OAuthCredentials?
         var source: Source
+        /// The Keychain item the sign-in came from.
+        var service: String?
         /// Why nothing usable was found, in words for the user (nil = nothing to report).
         var problem: String?
         /// The user (or policy) refused Keychain access.
@@ -40,17 +45,25 @@ enum CredentialReader {
         var denied = false
         var keychainProblem: String?
         if !skipKeychain {
-            switch readKeychain() {
-            case .found(let data):
-                if let c = OAuthCredentials.parse(data) { return Result(credentials: c, source: .keychain) }
-                keychainProblem = "The Keychain sign-in has no access token. Run `claude` in Terminal and sign in with /login."
-            case .notFound:
-                break
-            case .denied:
-                denied = true
-                keychainProblem = "Keychain access was denied"
-            case .failed(let why):
-                keychainProblem = why
+            // A missing item, or one without a token, moves on to the next name. A refusal
+            // or a failure stops there: asking again under another name would prompt twice.
+            search: for service in keychainServices {
+                switch readKeychain(service: service) {
+                case .found(let data):
+                    if let c = OAuthCredentials.parse(data) {
+                        return Result(credentials: c, source: .keychain, service: service)
+                    }
+                    keychainProblem = "The Keychain sign-in has no access token. Run `claude` in Terminal and sign in with /login."
+                case .notFound:
+                    continue
+                case .denied:
+                    denied = true
+                    keychainProblem = "Keychain access was denied"
+                    break search
+                case .failed(let why):
+                    keychainProblem = why
+                    break search
+                }
             }
         }
         var r = readFile(Paths.claudeDir.appendingPathComponent(".credentials.json"))
@@ -78,10 +91,10 @@ enum CredentialReader {
 
     /// `security find-generic-password -s <service> -w` prints the item's secret on stdout.
     /// Exit status 44 = no such item; 51 / 128 = the user cancelled or denied the prompt.
-    static func readKeychain() -> KeychainOutcome {
+    static func readKeychain(service: String) -> KeychainOutcome {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/security")
-        p.arguments = ["find-generic-password", "-s", keychainService, "-w"]
+        p.arguments = ["find-generic-password", "-s", service, "-w"]
         let out = Pipe()
         p.standardOutput = out
         p.standardError = FileHandle.nullDevice // an unread pipe could fill and block the tool

@@ -83,6 +83,7 @@ Test-only options and switches:
 | `CUW_CREDS_PATH` | A test sign-in file; the Keychain is skipped. With an expired token in it, no request is sent |
 | `CUW_DATA_DIR` | A separate folder for settings, history, state and log |
 | `CUW_PROJECTS_DIR` | Reads Claude Code logs from another folder |
+| `CUW_USAGE_URL` | Sends the usage request to a mock server. Honoured only for `127.0.0.1`, `localhost` or `[::1]`; anything else is ignored and logged |
 
 To see the activity tiles from your real logs without any request: `--window` with an expired test sign-in and a temporary data folder.
 
@@ -104,6 +105,22 @@ Deliberate differences:
 **Activity against real logs (same Mac, 14 transcripts, about 420 MB in the last 29 days; no requests sent):** tokens today, responses, 7 days, tokens/min and active sessions matched a separate recount exactly when compared at the same moment, and the open card redraws as the logs grow. The first scan took about 4 s of CPU. Memory was first too high with these logs: a 475 MB peak during the first scan and 106–135 MB resident. Fixed in the activity scanner (an autorelease pool per read chunk, decoding only the counted fields, no copy per line): peak physical footprint about 20 MB with the card closed and 30 MB open, steady footprint about 10 MB closed and 24 MB open. Resident size 60–64 MB closed, 30 MB in one open-card reading. Measure with `vmmap --summary <pid>`; keep the scanner from building objects for message content. CPU with those logs (before the memory fix): 0.4% closed and 0.6% open over 60 s with the logs mostly quiet; about 2.5–2.7% in an 11 s sample, closed and open, while a Claude Code session was writing to them (too short to rely on).
 
 **Real menu bar popover (Intel Mac, 2026-12-04, build `0101602`):** the user switched to bars, hovered the heatmap, refreshed from the footer, changed Light / Dark / Auto in Settings, and closed and reopened the card; everything worked. Screen captures confirmed the card, its neutral grey Dark background and live updating. The log showed refreshes at least 20 s apart; footprint 30 MB (peak 32 MB). Not exercised: heatmap paging (no older weeks), macOS 14, Apple Silicon.
+
+## v1.0 hardening (Mac)
+**Changed**
+- `CUW_USAGE_URL` is honoured only for this machine (`UsageAPI.isLoopbackURL`, the Windows rules), because the sign-in token is sent there. Otherwise the real endpoint is used and a warning is logged, without the value.
+- Redirects are refused (`UsageAPI.makeSession`): the 3xx is handled as an HTTP error, so the token goes only where it was sent.
+- Transcript lines with neither `message.id` nor `requestId` are no longer merged into one event.
+- With `CLAUDE_CONFIG_DIR` set, the suffixed Keychain item is tried first (see [Authentication](#authentication)).
+
+**Tested**
+- `swift test`: 45 tests, including the Windows URL accept/reject list, a redirect from a loopback-only server (the test fails without the delegate), the no-id lines case and the Keychain item names.
+- Live on the Intel Mac with fake sign-ins and a local server: a non-loopback override was refused and logged; `--diagnose` (via `127.0.0.1`) and the app (via `localhost`) reported `HTTP 302`, one request each, nothing sent to the redirect target.
+- Live: `--diagnose` with a test `CLAUDE_CONFIG_DIR` looked up the suffixed item, found no sign-in in it and fell back to the plain one.
+
+**Not tested**
+- Reading a real sign-in from a suffixed item (needs a `/login` under a custom folder).
+- The counting fix on real data: the Mac's transcripts have no usage lines without both ids (0 of 7,851).
 
 ## Architecture assessment
 *Phase 1, from reading the source (2026-12-01).*
@@ -128,7 +145,7 @@ Deliberate differences:
 
 **Data on the Mac** (`~/Library/Application Support/ClaudeUsageWidget/`): `config.json` (same key names as Windows where the meaning is the same; written as UTF-8 without BOM), `history.jsonl` (same line format), `widget.log` (lines end in `[macos]`, rotated at 512 KB). Nothing secret is stored there.
 
-**Claude Code activity.** Claude Code writes transcripts to `~/.claude/projects/**/*.jsonl` on macOS as on Windows (`$CLAUDE_CONFIG_DIR/projects` if that's set). The scanner keeps the Rust rules: appended bytes only, partial last lines held back, de-duplication by `(message.id, requestId)`, input + output + cache-write tokens, a 29-day window.
+**Claude Code activity.** Claude Code writes transcripts to `~/.claude/projects/**/*.jsonl` on macOS as on Windows (`$CLAUDE_CONFIG_DIR/projects` if that's set). The scanner keeps the Rust rules: appended bytes only, partial last lines held back, de-duplication by `(message.id, requestId)` (a line with neither id is keyed by a hash of its content, kept in memory only), input + output + cache-write tokens, a 29-day window.
 
 ### Design decisions (macOS)
 | Topic | Choice | Why |
@@ -156,7 +173,7 @@ Deliberate differences:
 
 **What the widget never does:** ask for a Claude password, open a browser sign-in, store any credential of its own (so it has nothing of its own to put in the Keychain), log a token (`OAuthCredentials` redacts itself even when printed), or change Claude Code's files.
 
-Not handled yet: the per-config-directory variant `Claude Code-credentials-<hash>` that some sources mention for a custom `CLAUDE_CONFIG_DIR`. The file fallback still covers a custom directory that uses a credentials file.
+**With `CLAUDE_CONFIG_DIR` set**, Claude Code names the item `Claude Code-credentials-<8 hex>`: the start of SHA-256 over the variable's value exactly as set (a trailing slash counts), in composed (NFC) form. The widget tries that name first, then the plain one (`ClaudeKeychain.serviceNames`). It moves on when an item is missing or holds no token, and stops on a refusal or failure so macOS doesn't prompt twice. Confirmed on the Intel Mac with Claude Code 2.1.337, without any login: adding a dummy MCP server with a made-up client secret under a test folder creates the item. Note the app only sees `CLAUDE_CONFIG_DIR` if it's in its environment; an app opened from Finder doesn't get variables set in a shell profile.
 
 ## Reliance on an undocumented endpoint
 `GET https://api.anthropic.com/api/oauth/usage` with `Authorization: Bearer <Claude Code token>` and `anthropic-beta: oauth-2025-04-20`. It's what Claude Code's `/usage` shows, and the Windows app has used it since v1. It **isn't a public API** and could change or disappear. Defences, shared with Windows:
