@@ -35,6 +35,53 @@ enum CredentialReader {
         var problem: String?
         /// The user (or policy) refused Keychain access.
         var keychainDenied = false
+        /// The Keychain couldn't be read for some other reason (not a missing item).
+        var failure: String?
+    }
+
+    /// CUW_NO_KEYCHAIN (testing only): never touch the real Keychain, so a test with a
+    /// fake Claude Code folder can't pick up the real sign-in. It only takes access away.
+    private static var keychainOff: Bool { ProcessInfo.processInfo.environment["CUW_NO_KEYCHAIN"] != nil }
+
+    /// Whether Claude Code has a folder here at all. A test sign-in file counts, as on Windows.
+    static var claudeFolderExists: Bool {
+        if let p = ProcessInfo.processInfo.environment["CUW_CREDS_PATH"], !p.isEmpty { return true }
+        var isDir: ObjCBool = false
+        return FileManager.default.fileExists(atPath: Paths.claudeDir.path, isDirectory: &isDir) && isDir.boolValue
+    }
+
+    /// Describes where a sign-in could come from, without reading one: each Keychain
+    /// item's modification date (attributes only, which never prompts) and the file's
+    /// time and size. Unchanged means there is nothing new to read.
+    static func stamp(skipKeychain: Bool) -> String {
+        var parts = ["folder \(claudeFolderExists)"]
+        let override = ProcessInfo.processInfo.environment["CUW_CREDS_PATH"].flatMap { $0.isEmpty ? nil : $0 }
+        if override == nil, !skipKeychain, !keychainOff {
+            parts += keychainServices.map { "\($0) \(itemDate(service: $0))" }
+        }
+        let file = override.map { URL(fileURLWithPath: $0) } ?? Paths.claudeDir.appendingPathComponent(".credentials.json")
+        if let a = try? FileManager.default.attributesOfItem(atPath: file.path) {
+            parts.append("file \((a[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0) \(a[.size] ?? 0)")
+        } else {
+            parts.append("no file")
+        }
+        return parts.joined(separator: "; ")
+    }
+
+    /// `security find-generic-password` without `-w` or `-d`: attributes only.
+    private static func itemDate(service: String) -> String {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/security")
+        p.arguments = ["find-generic-password", "-s", service]
+        let out = Pipe()
+        p.standardOutput = out
+        p.standardError = FileHandle.nullDevice
+        p.standardInput = FileHandle.nullDevice
+        do { try p.run() } catch { return "unavailable" }
+        let data = out.fileHandleForReading.readDataToEndOfFile()
+        p.waitUntilExit()
+        guard p.terminationStatus == 0 else { return "status \(p.terminationStatus)" }
+        return String(decoding: data, as: UTF8.self).split(separator: "\n").first { $0.contains("\"mdat\"") }.map(String.init) ?? "present"
     }
 
     static func read(skipKeychain: Bool = false) -> Result {
@@ -44,7 +91,8 @@ enum CredentialReader {
         }
         var denied = false
         var keychainProblem: String?
-        if !skipKeychain {
+        var failure: String?
+        if !skipKeychain, !keychainOff {
             // A missing item, or one without a token, moves on to the next name. A refusal
             // or a failure stops there: asking again under another name would prompt twice.
             search: for service in keychainServices {
@@ -62,6 +110,7 @@ enum CredentialReader {
                     break search
                 case .failed(let why):
                     keychainProblem = why
+                    failure = why
                     break search
                 }
             }
@@ -70,6 +119,7 @@ enum CredentialReader {
         if r.credentials == nil {
             r.problem = keychainProblem ?? r.problem
             r.keychainDenied = denied
+            r.failure = failure
         }
         return r
     }

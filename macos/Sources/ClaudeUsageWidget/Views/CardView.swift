@@ -167,25 +167,31 @@ struct CardView: View {
     }
 
     private var emptyState: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(emptyTitle).font(.card(14, .semibold))
-            if m.status != .loading {
-                Text(noDataReason(status: m.status, error: m.error))
+        let screen = emptyScreen(status: m.status, error: m.error)
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(screen.title).font(.card(14, .semibold)).frame(height: 19)
+            if !screen.body.isEmpty {
+                Text(screen.body)
                     .font(.card(12.5)).foregroundStyle(t.sub).lineSpacing(3)
                     .fixedSize(horizontal: false, vertical: true)
-                    .textSelection(.enabled)
+                    .padding(.top, 4)
+            }
+            if !screen.buttons.isEmpty {
+                HStack(spacing: 8) {
+                    ForEach(screen.buttons, id: \.self) { button in
+                        WideButton(t: t, title: button.rawValue) {
+                            switch button {
+                            case .checkAgain: store.refreshNow()
+                            case .setupGuide: NSWorkspace.shared.open(setupGuideURL)
+                            }
+                        }
+                    }
+                }
+                .padding(.top, 12)
             }
         }
-        .padding(.top, 6).padding(.bottom, 2)
-    }
-
-    private var emptyTitle: String {
-        switch m.status {
-        case .signin: return "Not signed in yet"
-        case .expired: return "Your sign-in expired"
-        case .loading: return "Loading…"
-        default: return "Can't reach Anthropic"
-        }
+        .frame(width: Card.cw, alignment: .leading)
+        .padding(.top, 6)
     }
 
     // MARK: footer
@@ -210,6 +216,25 @@ struct CardView: View {
         if stale { return "\(m.fresh.label) · \(m.fresh.reason)" }
         if m.fresh.label.isEmpty { return store.isRefreshing ? "Updating…" : " " }
         return m.fresh.label
+    }
+}
+
+/// A button under a first-run screen, sharing the width with its neighbour.
+private struct WideButton: View {
+    let t: CardTheme
+    let title: String
+    let action: () -> Void
+    @State private var hover = false
+
+    var body: some View {
+        Button(action: action) {
+            Text(title).font(.card(12.5, .semibold))
+                .frame(maxWidth: .infinity).frame(height: 33)
+                .background(RoundedRectangle(cornerRadius: 10).fill(hover ? t.track : t.chip))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
     }
 }
 

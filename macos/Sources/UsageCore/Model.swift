@@ -39,6 +39,8 @@ public func freshness(status: FetchStatus, error: String, updated: Double?, hasR
     switch status {
     case .expired: reason = "Sign-in expired"
     case .signin: reason = "Not signed in"
+    case .setup: reason = "Claude Code not set up"
+    case .denied: reason = "Keychain access was denied"
     default: reason = error.isEmpty ? "Not updated recently" : error
     }
     if reason == "Starting" { reason = "Connecting" }
@@ -246,14 +248,4 @@ public func buildModel(_ lim: LimitsSnapshot, history: History, interval: Double
                       forecast: forecast, timeline: timeline, verdict: verdict,
                       eta: etaNow.flatMap { $0.isFinite ? $0.rounded() : nil },
                       intervalLabel: iv < 120 ? "\(iv)s" : "\(iv / 60) min")
-}
-
-/// Why there are no numbers to show yet, with what the user can do about it.
-public func noDataReason(status: FetchStatus, error: String) -> String {
-    switch status {
-    case .loading: return "Connecting…"
-    case .signin: return "Not signed in. Run `claude` in Terminal, then /login."
-    case .expired: return "Sign-in expired. Open Claude Code (run `claude`) to renew it."
-    default: return error.isEmpty ? "No data yet" : error
-    }
 }

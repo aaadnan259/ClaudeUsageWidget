@@ -4,7 +4,7 @@ import UsageCore
 
 /// `--window`: the live card in a floating window over the popover material, to check it
 /// on screen without clicking the menu bar item. Test only; closes with Ctrl-C. It needs
-/// `--demo`, or both a test sign-in file and a test data folder.
+/// `--demo`, or a test data folder plus a test sign-in (`CUW_CREDS_PATH` or `CUW_NO_KEYCHAIN`).
 ///
 /// `CUW_WINDOW_VIEW=rings|bars|settings` and `CUW_WINDOW_THEME=dark|light` pick what shows.
 @MainActor
@@ -13,7 +13,8 @@ enum CardWindow {
 
     static func allowed(demo: Bool) -> Bool {
         let env = ProcessInfo.processInfo.environment
-        return demo || (env["CUW_CREDS_PATH"] != nil && env["CUW_DATA_DIR"] != nil)
+        let fakeSignIn = env["CUW_CREDS_PATH"] != nil || env["CUW_NO_KEYCHAIN"] != nil
+        return demo || (fakeSignIn && env["CUW_DATA_DIR"] != nil)
     }
 
     static func show(_ store: UsageStore) {

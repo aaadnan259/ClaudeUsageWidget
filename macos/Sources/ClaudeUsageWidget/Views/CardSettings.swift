@@ -34,7 +34,8 @@ struct SettingsPanel: View {
     private var signInText: String {
         if store.demo { return "demo data" }
         switch store.model.status {
-        case .signin: return "not found"
+        case .setup, .signin: return "not found"
+        case .denied: return "Keychain access denied"
         case .expired: return "expired"
         default: return store.credentialSource == .none ? "—" : "found in \(store.credentialSource.rawValue)"
         }

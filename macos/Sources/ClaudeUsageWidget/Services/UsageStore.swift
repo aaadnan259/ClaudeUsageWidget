@@ -8,7 +8,8 @@ import UsageCore
 /// Same scheduling rules as the Windows app:
 ///   - waits are short steps against the wall clock (so sleep can't stretch them);
 ///   - a gap of more than 30 s between steps means the Mac slept: refresh on wake;
-///   - early refreshes are spaced at least 20 s apart and ignored while rate-limited;
+///   - requests are spaced at least 20 s apart; early refreshes are ignored while rate-limited;
+///   - without a usable sign-in it looks for a new one every 10-15 s, sending nothing;
 ///   - 429 backs off 120 → 900 s; a lost connection retries after 10 / 20 / 40 / 80 s;
 ///   - a window whose reset just passed triggers one refresh.
 @MainActor
@@ -30,7 +31,6 @@ final class UsageStore: ObservableObject {
     private var keychainRetryAfter: Double = 0
     private var backoff: Double = 0
     private var fails = 0
-    private var lastPoll: Double = 0
     private var wakeRequested = false
     private var lastStep = epochNow()
     private var lastBuild: Double = 0
@@ -38,11 +38,12 @@ final class UsageStore: ObservableObject {
     /// Until when the popover counts as open (1 s rebuilds). Bounded, so a missed
     /// onDisappear can't keep the app waking every second forever.
     private var popoverOpenUntil: Double = 0
-    /// A token the API rejected (401) that Claude Code hasn't replaced yet: don't send
-    /// it again every interval. Retried after 30 minutes or on "Refresh now", in case
-    /// the 401 was a server hiccup. Memory only.
-    private var rejectedToken: String?
-    private var rejectedUntil: Double = 0
+    /// When to read the stored sign-in again, and a rejected one that mustn't be re-sent.
+    private var watch = SignInWatch()
+    /// When the last request went out: requests stay at least `minGap` apart.
+    private var lastRequest: Double = 0
+    /// The coming poll was brought forward by Refresh, a wake or a reset.
+    private var early = false
     private var loop: Task<Void, Never>?
     private var activity: Task<Void, Never>?
     private let logs = LogReader()
@@ -87,7 +88,8 @@ final class UsageStore: ObservableObject {
     func refreshNow() {
         Log.info("refresh requested")
         keychainRetryAfter = 0 // an explicit refresh may ask the Keychain again
-        rejectedUntil = 0      // ...and retry a token the API rejected
+        watch.allowRetry()     // ...and retry a sign-in the API rejected
+        watch.forget()         // look at the sources again whatever their dates say
         wakeRequested = true
     }
 
@@ -139,13 +141,8 @@ final class UsageStore: ObservableObject {
     // MARK: - loop
 
     private func run() async {
-        var early = false // this poll was brought forward by Refresh, a wake or a reset
         while !Task.isCancelled {
-            lastPoll = epochNow()
-            if early { Log.info("early refresh: request sent") }
-            isRefreshing = true
             await pollOnce()
-            isRefreshing = false
             // A click (or wake) while that request was out is answered by it: don't
             // send a second request 20 s later.
             wakeRequested = false
@@ -159,10 +156,10 @@ final class UsageStore: ObservableObject {
                 if wakeRequested {
                     wakeRequested = false
                     // Not while rate-limited (that's what got us blocked), and never sooner
-                    // than the minimum gap after the last poll.
+                    // than the minimum gap after the last request.
                     if backoff == 0 {
                         let gap = demo ? 1 : UsageAPI.minGap
-                        let due = max(lastPoll + gap, epochNow())
+                        let due = max(lastRequest + gap, epochNow())
                         let wait = due - epochNow()
                         if wait > 0.5 {
                             Log.info("early refresh deferred \(Int(wait.rounded(.up)))s (at least \(Int(gap))s between requests)")
@@ -201,6 +198,7 @@ final class UsageStore: ObservableObject {
     private func handleWake(_ why: String) {
         Log.info(why)
         lastStep = epochNow()
+        watch.forget()
         wakeRequested = true
     }
 
@@ -212,6 +210,8 @@ final class UsageStore: ObservableObject {
 
     private func nextWait() -> Double {
         if demo { return 3 }
+        // Signed out: look for a new sign-in soon. Nothing is sent until there is one.
+        if let recheck = signInRecheck(snapshot.status) { return min(recheck, interval) }
         let quick = UsageAPI.offlineRetry(fails)
         if quick > 0 { return min(quick, interval) }
         return interval + backoff
@@ -224,25 +224,37 @@ final class UsageStore: ObservableObject {
 
     private func pollOnce() async {
         if demo { return pollDemo() }
-        let now = epochNow()
         var creds = cachedCreds
-        if creds == nil || creds!.isExpired(now: now) {
+        if creds == nil || creds!.isExpired(now: epochNow()) {
             // Claude Code renews its own sign-in; re-read it rather than renewing it here.
+            // While signed out, only when something changed, so macOS isn't asked again.
+            let skip = epochNow() < keychainRetryAfter
+            let stamp = await Task.detached(priority: .utility) { CredentialReader.stamp(skipKeychain: skip) }.value
+            if signInRecheck(snapshot.status) != nil, !watch.shouldRead(stamp: stamp, now: epochNow()) { return }
             creds = await readCredentials()
+            watch.didRead(stamp: stamp)
         }
         guard var c = creds else { return }
-        if c.isExpired(now: now) || (c.accessToken == rejectedToken && now < rejectedUntil) {
-            if snapshot.status != .expired { // once per episode, not every interval
-                Log.warn(c.isExpired(now: now) ? "sign-in expired; not sending it (run `claude` to renew)"
-                                               : "sign-in was rejected; not sending it again until it changes, Refresh, or 30 min")
+        let expired = c.isExpired(now: epochNow())
+        if expired || watch.isHeld(c.accessToken, now: epochNow()) {
+            if snapshot.status != .expired { // once per episode, not every check
+                Log.warn(expired ? "sign-in expired; not sending it (run `claude` to renew)"
+                                 : "sign-in was rejected; not sending it again until it changes, Refresh, or 30 min")
             }
+            cachedCreds = nil
             setStatus(.expired, "Sign-in expired")
             return // don't send a token we know is dead
         }
-        rejectedToken = nil
+        let wait = lastRequest + UsageAPI.minGap - epochNow()
+        if wait > 0 { try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000)) }
+        if early { Log.info("early refresh: request sent") }
+        isRefreshing = true
+        defer { isRefreshing = false }
+        lastRequest = epochNow()
         var result = await client.fetch(token: c.accessToken)
         if case .failure(.http(401)) = result, let fresh = await readCredentials(), fresh.accessToken != c.accessToken {
             c = fresh
+            lastRequest = epochNow()
             result = await client.fetch(token: c.accessToken)
         }
         cachedCreds = c
@@ -259,6 +271,7 @@ final class UsageStore: ObservableObject {
             let t = epochNow()
             snapshot = LimitsSnapshot(windows: windows, plan: c.plan, status: .ok, error: "", updated: t)
             history.add(t: t, windows: windows)
+            watch.accepted()
             backoff = 0
             fails = 0
         case .failure(.http(let code)):
@@ -268,8 +281,7 @@ final class UsageStore: ObservableObject {
             setStatus(status, error)
             if code == 401 {
                 cachedCreds = nil
-                rejectedToken = c.accessToken
-                rejectedUntil = epochNow() + 1800
+                watch.reject(c.accessToken, now: epochNow())
                 Log.info("holding the rejected sign-in until Claude Code replaces it, Refresh, or 30 min")
             }
             if code == 429 { backoff = UsageAPI.nextBackoff(backoff) }
@@ -294,13 +306,25 @@ final class UsageStore: ObservableObject {
             Log.warn("Keychain access denied; not asking again for 30 minutes")
         }
         if let c = r.credentials { return c }
-        if let p = r.problem {
-            Log.warn("sign-in: \(p)")
-            setStatus(.error, p)
-        } else {
-            setStatus(.signin, "")
+        // While a refusal is on hold the Keychain is skipped; it's still a refusal.
+        let (status, error) = missingSignInStatus(keychainDenied: r.keychainDenied || skipKeychain, failure: r.failure,
+                                                  claudeFolderExists: CredentialReader.claudeFolderExists)
+        if status != snapshot.status || error != snapshot.error { // once per change
+            switch status {
+            case .setup: Log.info("sign-in: none found, and no Claude Code folder")
+            case .signin: Log.info("sign-in: \(r.problem ?? "none found")")
+            default: Log.warn("sign-in: \(r.problem ?? error)")
+            }
         }
+        setStatus(status, error)
         return nil
+    }
+
+    /// The first-run screens with made-up state, for `--demo` and `--snapshot`.
+    func showDemoScreen(_ status: FetchStatus) {
+        guard demo else { return }
+        snapshot = LimitsSnapshot(status: status, error: status == .expired ? "Sign-in expired" : "")
+        rebuild()
     }
 
     /// One demo poll without the loop, for `--snapshot`.
@@ -313,6 +337,10 @@ final class UsageStore: ObservableObject {
     private func pollDemo() {
         let env = ProcessInfo.processInfo.environment
         let el = epochNow() - demoStart
+        // CUW_DEMO_SCENARIO=setup|signin|expired|denied: the screens without a sign-in.
+        if let status = FetchStatus(rawValue: env["CUW_DEMO_SCENARIO"] ?? ""), [.setup, .signin, .expired, .denied].contains(status) {
+            return showDemoScreen(status)
+        }
         if env["CUW_DEMO_OFFLINE"] != nil, el > 25 { return setStatus(.error, "Offline") }
         let base = demoStart
         let pct: Double

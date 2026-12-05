@@ -10,9 +10,14 @@ enum Snapshot {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let store = UsageStore(demo: true)
         store.fillDemo()
-        let shots: [(String, String, Bool)] = [("rings", "rings", false), ("bars", "bars", false), ("settings", "rings", true)]
-        for (name, view, settings) in shots {
+        let shots: [(String, String, Bool, FetchStatus?)] = [
+            ("rings", "rings", false, nil), ("bars", "bars", false, nil), ("settings", "rings", true, nil),
+            ("setup", "rings", false, .setup), ("signin", "rings", false, .signin),
+            ("expired", "rings", false, .expired), ("denied", "rings", false, .denied),
+        ]
+        for (name, view, settings, screen) in shots {
             if store.cardView != view { store.toggleCardView() }
+            if let screen { store.showDemoScreen(screen) }
             for (suffix, scheme) in [("dark", ColorScheme.dark), ("light", ColorScheme.light)] {
                 let card = CardView(store: store, snapshot: true, settingsInitiallyOpen: settings)
                     .environment(\.colorScheme, scheme)

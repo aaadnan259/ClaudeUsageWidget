@@ -93,7 +93,7 @@ final class ModelTests: XCTestCase {
         let m = buildModel(LimitsSnapshot(status: .signin), history: History(), interval: 120, now: epochNow())
         XCTAssertTrue(m.rows.isEmpty)
         XCTAssertEqual(m.fresh.state, .none)
-        XCTAssertTrue(noDataReason(status: .signin, error: "").contains("/login"))
+        XCTAssertTrue(emptyScreen(status: .signin, error: "").body.contains("/login"))
     }
 
     func testClockFormatting() {
