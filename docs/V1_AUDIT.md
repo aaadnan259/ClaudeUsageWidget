@@ -6,7 +6,7 @@
 - **CI on `cf957bd`:** Windows run #7 and macOS run #18 passed (build, tests, artifact). Release jobs were skipped because there's no tag; they have never run.
 - **Since then on `main`:** #6 (Windows first-run screens), #7 (README, license, Dependabot), #10 (Mac first-run screens), #11 (docs), #12 (Mac first-run test), #8 and #9 (Dependabot: Actions, `windows` 0.101), #13 and #14 (usage labels, Windows and Mac; Windows also holds a rejected sign-in).
 - **Readiness:** **NOT READY.** Phases 1–4 are done in code on both platforms. Real-world testing on both platforms (§2-A, C, D), docs, screenshots and the release check (Phase 5, §2-G) and the final report (Phase 6) are still open.
-- **Installed builds (2026-12-04):** Windows PC runs `main` at `63c80d4` (Phase 4 Windows). Intel Mac runs `f09edc6` (before the Mac labels).
+- **Installed builds:** Windows PC (2026-12-04) runs `main` at `63c80d4` (Phase 4 Windows). Intel Mac runs the CI build of #17 (`5628995`), installed in Applications 2026-12-05.
 
 Status key:
 - **DONE**: implemented and tested as stated.
@@ -31,7 +31,7 @@ Status key:
 | S9 | Signing / notarization | DEFERRED (owner decision 2026-12-04) | Not before wider sharing (Mac Developer ID is $99/yr; Windows signing also costs). The README documents SmartScreen "Run anyway" and Gatekeeper "Open Anyway". Revisit before any public promotion. |
 | D1 | README said "only api.anthropic.com" | DONE | Every host is now listed; renewing the sign-in is marked Windows-only. |
 | D2 | No LICENSE | DONE | MIT, chosen by the owner 2026-12-04 (`LICENSE`, README "License") |
-| D3 | Screenshots are Windows-only, with no `windows/` and `macos/` folders | Windows DONE (branch `v1-phase5-windows`); Mac OPEN | Phase 5, see §2-G |
+| D3 | Screenshots are Windows-only, with no `windows/` and `macos/` folders | DONE on both (Windows #16, Mac #17) | Phase 5, see §2-G |
 | D4 | `MACOS_TESTING.md` pointed at PR builds | DONE | `18a37e4`, merged in PR #4 |
 | A1 | An unrecognised API response must never show 0% | DONE (already correct) | Keeps the last values and marks them stale, on both platforms |
 | A2 | `utilization` not clamped | N/A | JSON can't carry NaN; all drawing clamps to 0–100; over 100 is shown as sent |
@@ -39,7 +39,7 @@ Status key:
 | A4 | Account plan % vs this device's Claude Code activity | DONE on both (Windows #13, Mac #14) | Phase 4, see §2-B |
 | O1 | Guided first run | DONE in code on both (#6, #10), and tested on a real Mac (#12); still to test: the Mac "not set up" screen, and a first run by a non-technical user | Phase 3, see §2-A |
 | T1 | Rust tests | DONE | `cargo test`: 47 passed, 1 ignored (`63c80d4`). Release build: `mock_network_test.py` 12/12, `first_run_test.py` 6/6, `expired_signin_test.py` 8/8. Windows CI passed on #13. |
-| T2 | Swift tests | DONE | `swift test`: 54 passed (Intel Mac, and macOS CI on #14) |
+| T2 | Swift tests | DONE | `swift test`: 59 passed (Intel Mac on `a97e6df`; macOS CI green on it) |
 | T3 | Windows CI hadn't run since `c293676` | DONE | passed on `cf957bd` |
 | T4 | Regression tests for S1, S2, A3 | DONE | see S1, S2, A3 |
 
@@ -75,11 +75,11 @@ Done on both: Windows in #13, the Mac in #14, with the same words ("PC" / "Mac";
 - [ ] macOS 14
 - [x] Keychain Deny, then recovery. Evidence: Intel Mac, 2026-12-05, login keychain locked: one macOS dialog, cancelled → "Keychain access was denied" (so the exit status was 51 or 128), no further prompts; Check again → second dialog, password → real numbers 7 s after the click. A per-item prompt answered "Allow" once can't be produced on this Mac and stays untested.
 - [ ] Real sign-in with a custom `CLAUDE_CONFIG_DIR`
-- [ ] Heatmap paging through older weeks
-- [ ] Clean install from a downloaded DMG
-- [ ] Launch at login: built (owner decision 2026-12-05). On the Intel Mac the switch turned it on (macOS reports "on") and it stayed on after the app was replaced; a start after a real log-in is NOT yet observed.
+- [ ] Heatmap paging through older weeks. Mac: not testable with the Mac's real logs (only a few days). A test instance reading made-up logs for four weeks showed this week with ‹ lit; paging back was not captured (Intel Mac, 2026-12-05).
+- [x] Clean install from a downloaded DMG. Mac: the #17 CI build's DMG (downloaded in Chrome, checksum OK, quarantine kept) installed by the owner from a new macOS user account, which had no Claude Code sign-in and no widget data; owner reports the "Set up Claude Code first" screen and everything else as expected (not captured) (Intel Mac, 2026-12-05).
+- [x] Launch at login: built (owner decision 2026-12-05). Intel Mac, 2026-12-05, #17 CI build: after logging out and back in, the widget started without being opened (owner saw the ring; system log shows loginwindow's login-item autolaunch at 16:50:52; widget.log has the start). It stayed on after the app was replaced.
 - [ ] Notifications / alerts: DEFERRED past v1.0 (owner decision 2026-12-05).
-- [ ] Dark and light appearance
+- [ ] Dark and light appearance. Mac: the owner reports the card works on the #17 build (Intel Mac, 2026-12-05); no capture of Light on it (Light was clicked through on an earlier build, see MACOS.md).
 - [x] Refresh and recovery with a real account. Evidence: Intel Mac, 2026-12-05: expired sign-in shown greyed, recovered after running `claude` with no restart; Wi-Fi off 4 min → "Offline", greyed, forecast paused; fetched again 28 s after Wi-Fi returned, without a click.
 - Done so far: Intel Mac with a real account (theme, refresh throttle, card, CPU and memory fixes; see MACOS.md). `cf957bd` DMG installed on the Intel Mac 2026-12-04: menu bar % shown, fetched every 2 minutes, no warnings in the log over 48 minutes, footprint 17 MB. Card and Refresh on that build confirmed the same day: the card opened, and Refresh clicked at 20:49:50 was deferred to keep the 20 s gap and sent at 20:50:02, with no warnings. Signed-out journey on the real account (build `f09edc6`): see MACOS.md.
 
@@ -118,28 +118,29 @@ Still to cover:
 ### F. Performance (re-measure; don't reuse old numbers)
 - [ ] Windows idle CPU and memory
 - [ ] Windows with the card open
-- [ ] macOS idle
-- [ ] macOS with the popover open
-- [ ] Startup time
-- [ ] Large-transcript scan
-- [ ] Polling frequency (expected: one request per refresh interval, at least 20 s apart)
-- [ ] Refresh and sleep/wake
+- [x] macOS idle: 0.05% CPU over 60 s, footprint 17.6 MB (peak 23.6 MB), RSS 31 MB (Intel Mac, 2026-12-05).
+- [x] macOS with the card open: 0.28% CPU over 60 s, footprint 21.4 MB (peak 29.1 MB), RSS 75 MB on 514 MB of real logs; measured on the test window showing the same view, not the menu bar popover (Intel Mac, 2026-12-05).
+- [ ] Startup time. Mac: menu bar item 0.52–0.56 s after launch, three runs (Intel Mac, 2026-12-05). Windows: OPEN.
+- [ ] Large-transcript scan. Mac: 18 files, 514 MB; start plus first scan used 5.1 s of CPU, peak footprint 29 MB (Intel Mac, 2026-12-05). Windows: OPEN.
+- [ ] Polling frequency (expected: one request per refresh interval, at least 20 s apart). Mac: 33 successful fetches logged that day, median gap 120 s; the one gap under 19 s was across an app restart (Intel Mac, 2026-12-05). Offline retries 10, 21, 40, 80 s. Windows: OPEN.
+- [ ] Refresh and sleep/wake. Mac: refresh, expiry recovery and offline recovery checked (Intel Mac, 2026-12-05); sleep/wake last checked on an earlier build (2026-12-01). Windows: OPEN.
 
 ### G. Docs, screenshots and distribution (Phase 5)
-- [ ] Real macOS screenshots
-- [ ] `docs/images/windows/` and `docs/images/macos/`. Windows done (branch `v1-phase5-windows`): retaken from `63c80d4` with the Phase 4 labels, dark and light, first-run screens, pill states, from made-up logs (`rust/scripts/readme_screenshots.py`). Mac: OPEN.
+- [x] Real macOS screenshots: `docs/images/macos/` (#17), demo data, the real popover material over a plain backdrop; no personal data.
+- [x] `docs/images/windows/` and `docs/images/macos/`. Windows done (branch `v1-phase5-windows`): retaken from `63c80d4` with the Phase 4 labels, dark and light, first-run screens, pill states, from made-up logs (`rust/scripts/readme_screenshots.py`). Mac done in #17.
 - [ ] README gives both platforms equal weight (setup steps and "What the numbers mean" now cover both; Mac screenshots still missing)
 - [x] Non-technical walkthrough in the README: plain-language setup, the desktop-app note, account vs this computer, expired and offline help
 - [ ] Every install and troubleshooting step checked
 - [x] LICENSE: MIT
 - [x] Windows release checksum: the release job writes `<exe>.sha256` as `<hash>  <file name>` (the Mac's format) and uploads it. Evidence: the same command run locally on the release exe; `sha256sum -c` says OK and PowerShell `Get-FileHash` matches. Not yet run in CI (needs a tag).
-- [ ] macOS DMG checksum instructions checked
+- [x] macOS DMG checksum instructions checked: `shasum -a 256 -c` on the pair downloaded in a browser from the #17 CI run says OK (Intel Mac, 2026-12-05).
 - [ ] Signing and notarization path documented (decision: deferred; see S9)
 - [ ] Release workflow checked end to end before any tag (it has never run). Windows half reviewed read-only (branch `v1-phase5-windows`):
   - tag pushes skip the `paths` filter, so a tag always builds; the release job is draft-only, `contents: write` in that job only, serialised with the Mac's by `release-<tag>`; whichever job runs first creates the draft with `.github/RELEASE_NOTES.md`.
   - **Fixed:** no `.sha256`; a dead `macos-port` push trigger.
   - **Fixed (guard):** the exe's version comes from `rust/Cargo.toml` (`0.1.0`), so a `v1.0.0` tag would ship an exe saying 0.1.0. A tagged build now fails unless the tag equals `v` + the Cargo version. Bumping it is part of cutting the release (owner).
-  - Mac half: OPEN (Mac session). Proof needs one real tag (a test tag on a draft, deleted afterwards), owner's decision.
+  - Mac half reviewed (#17). **Fixed:** the `.sha256` held the path `build/…`, so a downloaded pair failed to verify; the dead `macos-port` trigger; `INSTALL.txt` said Open Anyway is needed only once. **Added:** a tag that isn't `vX.Y.Z` fails, and CI checks the DMG name and checksum (passed on #17). The Mac version and DMG name come from the tag.
+  - Proof needs one real tag (a test tag on a draft, deleted afterwards), owner's decision.
 
 ### H. Product evaluation (decide, don't build by default)
 - [ ] Competitor review (Claude Tracker, AI Usage Menu, MyUsage, the bozdemir widget, Claude Usage Bar, Mimir)

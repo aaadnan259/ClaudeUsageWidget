@@ -41,7 +41,7 @@ It reports where the sign-in was found (never the token), whether it has expired
 | Sign-in (Keychain → file), read-only; first-run and sign-in-problem screens | Done; walked through on a real account (below) |
 | Usage client (URLSession), polling loop with the Windows scheduling rules | Done |
 | Menu bar ring + %, and the Windows details card as the popover | Done; clicked through in the real popover (below) |
-| Settings inside the card (theme, launch at login, weekly in menu bar, per-model limits, refresh interval) | Done. Launch at login: turns on and stays on across an update; a real log-in is not yet observed |
+| Settings inside the card (theme, launch at login, weekly in menu bar, per-model limits, refresh interval) | Done. Launch at login: turns on, stays on across an update, and starts the widget at log-in |
 | `--diagnose`, `--demo`, `--version`, `--snapshot` | Done |
 | Universal `.app`, unsigned DMG, GitHub Actions release job | Written; the release job has never run |
 | Alerts | Deferred past v1.0 (owner, 2026-12-05) |
@@ -154,7 +154,13 @@ Shown when there are no numbers at all; with cached numbers the card keeps showi
 - **Found and fixed:** with a long stale message the footer cut off the reason beside the ↻ button; it now shows the reason alone when both don't fit.
 - At start-up a saved window whose reset time has passed isn't shown (as on Windows), so after a long gap only the weekly limit may appear until the first fetch.
 
-**Still not checked:** a start after a real log-in, a clean install on an account that never had the widget, heatmap paging through older weeks, Light on the real popover for this build, a per-item Keychain "Allow" once, macOS 14, Apple Silicon.
+**Performance (same day):** menu bar item 0.52–0.56 s after launch; card closed 0.05% CPU, footprint 17.6 MB; card open (test window) 0.28% CPU, footprint 21.4 MB on 514 MB of real logs; start plus first scan 5.1 s of CPU.
+
+**The #17 CI build:** downloaded in Chrome, `shasum -a 256 -c` OK, run and installed to Applications by the owner, who reports it works; launch at login stayed on and it fetched real numbers.
+
+**Clean install and log-in (same day, #17 CI build):** the owner installed the quarantined DMG from a new macOS user account and reports the "Set up Claude Code first" screen and everything else as expected. After logging back into their own account the widget started by itself (system log: loginwindow autolaunched it as a login item).
+
+**Still not checked:** heatmap paging through older weeks, Light on the real popover for this build, a per-item Keychain "Allow" once, macOS 14, Apple Silicon.
 
 ## v1.0 hardening (Mac)
 **Changed**
@@ -275,6 +281,6 @@ shared/fixtures/parity_cases.json
 ## Roadmap
 Done: the data layer, the menu bar app and details card, sign-in and first-run screens, usage labels, hardening, launch at login.
 
-Before v1.0: finish the checks in [V1_AUDIT.md](V1_AUDIT.md) (Keychain denial, a clean install, compact mode, offline recovery), review the release job on a real tag, then tag.
+Before v1.0: finish the checks in [V1_AUDIT.md](V1_AUDIT.md), review the release job on a real tag, then tag.
 
 After v1.0, if wanted: alerts via `UserNotifications` (port `alerts.rs`), a floating pill (`NSPanel`, opt-in), testing on physical Apple Silicon and macOS 14, and a signed and notarized build.
