@@ -16,11 +16,11 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/card-rings.png" width="315" alt="The details card: session and weekly rings, a pace forecast, a 5-hour timeline and Claude Code activity">
+  <img src="docs/images/windows/card-rings.png" width="315" alt="The details card: session and weekly rings, a pace forecast, a 5-hour timeline and Claude Code activity">
 </p>
 
 <p align="center">
-  <img src="docs/images/pill.png" width="172" alt="The pill that sits above the taskbar">
+  <img src="docs/images/windows/pill.png" width="207" alt="The pill that sits above the taskbar">
   <br>
   <sub>The pill sits above your taskbar. Click it for the card. (Windows, demo numbers)</sub>
 </p>
@@ -58,7 +58,7 @@ If you use Claude Pro or Max, your usage is limited per **5-hour session** and p
 | **Alerts** *(Windows)* | Optional notifications at 75% and 90%, on reset, and when you're on pace to hit the limit. |
 
 <p align="center">
-  <img src="docs/images/pill-states.png" width="540" alt="The pill at 52% (teal), 80% (amber) and 93% (red)">
+  <img src="docs/images/windows/pill-states.png" width="540" alt="The pill at 52% (teal), 80% (amber) and 93% (red)">
   <br>
   <sub>The pill at 52%, 80% and 93%.</sub>
 </p>
@@ -103,6 +103,12 @@ That's all. If the widget is already running, your numbers appear within seconds
    .\ClaudeUsageWidget-<version>-windows-x64.exe --install
    ```
 3. If Windows shows **"Windows protected your PC"**, click **More info → Run anyway**. The app isn't code-signed, so Windows doesn't recognise it yet.
+
+**Check the download** (optional): on the Releases page, also download the `.sha256` file with the same name. In the same PowerShell window, run this; it prints `True` if the file is exactly what was published:
+
+```powershell
+(Get-FileHash .\ClaudeUsageWidget-<version>-windows-x64.exe).Hash -eq (Get-Content .\ClaudeUsageWidget-<version>-windows-x64.exe.sha256).Split(' ')[0]
+```
 
 The installer:
 - copies the app to `%LOCALAPPDATA%\Programs\ClaudeUsageWidget`
@@ -149,6 +155,12 @@ macOS may ask whether **"security" may access "Claude Code-credentials"** in you
 
 You'll need **Open Anyway** again after each update. Please don't turn off Gatekeeper for the whole Mac; it isn't needed.
 
+**Check the download** (optional): on the Releases page, also download the `.sha256` file with the same name, put it next to the DMG, and run this in Terminal in that folder. It prints `OK` if the DMG is exactly what was published:
+
+```bash
+shasum -a 256 -c ClaudeUsageWidget-<version>-macOS-universal.dmg.sha256
+```
+
 **Check it from Terminal** (optional). This reports where the sign-in was found (never the token itself) and your current numbers:
 
 ```bash
@@ -168,7 +180,7 @@ More detail, including what was tested: [docs/MACOS.md](docs/MACOS.md).
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/images/card-bars.png" width="315" alt="The card in bars view">
+      <img src="docs/images/windows/card-bars.png" width="315" alt="The card in bars view">
     </td>
     <td width="50%" valign="top">
 
@@ -246,7 +258,7 @@ Click the ring in the menu bar to open the card. It's the Windows card shown abo
 
   </td>
     <td width="50%" valign="top">
-      <img src="docs/images/card-settings.png" width="315" alt="The settings view in the card">
+      <img src="docs/images/windows/card-settings.png" width="315" alt="The settings view in the card">
     </td>
   </tr>
 </table>

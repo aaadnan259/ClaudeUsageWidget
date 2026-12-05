@@ -31,7 +31,7 @@ Status key:
 | S9 | Signing / notarization | DEFERRED (owner decision 2026-12-04) | Not before wider sharing (Mac Developer ID is $99/yr; Windows signing also costs). The README documents SmartScreen "Run anyway" and Gatekeeper "Open Anyway". Revisit before any public promotion. |
 | D1 | README said "only api.anthropic.com" | DONE | Every host is now listed; renewing the sign-in is marked Windows-only. |
 | D2 | No LICENSE | DONE | MIT, chosen by the owner 2026-12-04 (`LICENSE`, README "License") |
-| D3 | Screenshots are Windows-only, with no `windows/` and `macos/` folders | OPEN | Phase 5, needs the Mac |
+| D3 | Screenshots are Windows-only, with no `windows/` and `macos/` folders | Windows DONE (branch `v1-phase5-windows`); Mac OPEN | Phase 5, see §2-G |
 | D4 | `MACOS_TESTING.md` pointed at PR builds | DONE | `18a37e4`, merged in PR #4 |
 | A1 | An unrecognised API response must never show 0% | DONE (already correct) | Keeps the last values and marks them stale, on both platforms |
 | A2 | `utilization` not clamped | N/A | JSON can't carry NaN; all drawing clamps to 0–100; over 100 is shown as sent |
@@ -127,15 +127,19 @@ Still to cover:
 
 ### G. Docs, screenshots and distribution (Phase 5)
 - [ ] Real macOS screenshots
-- [ ] `docs/images/windows/` and `docs/images/macos/`
+- [ ] `docs/images/windows/` and `docs/images/macos/`. Windows done (branch `v1-phase5-windows`): retaken from `63c80d4` with the Phase 4 labels, dark and light, first-run screens, pill states, from made-up logs (`rust/scripts/readme_screenshots.py`). Mac: OPEN.
 - [ ] README gives both platforms equal weight (setup steps and "What the numbers mean" now cover both; Mac screenshots still missing)
 - [x] Non-technical walkthrough in the README: plain-language setup, the desktop-app note, account vs this computer, expired and offline help
 - [ ] Every install and troubleshooting step checked
 - [x] LICENSE: MIT
-- [ ] Windows release checksum: the macOS release ships a `.sha256`, the Windows release job doesn't yet
+- [x] Windows release checksum: the release job writes `<exe>.sha256` as `<hash>  <file name>` (the Mac's format) and uploads it. Evidence: the same command run locally on the release exe; `sha256sum -c` says OK and PowerShell `Get-FileHash` matches. Not yet run in CI (needs a tag).
 - [ ] macOS DMG checksum instructions checked
 - [ ] Signing and notarization path documented (decision: deferred; see S9)
-- [ ] Release workflow checked end to end before any tag (it has never run)
+- [ ] Release workflow checked end to end before any tag (it has never run). Windows half reviewed read-only (branch `v1-phase5-windows`):
+  - tag pushes skip the `paths` filter, so a tag always builds; the release job is draft-only, `contents: write` in that job only, serialised with the Mac's by `release-<tag>`; whichever job runs first creates the draft with `.github/RELEASE_NOTES.md`.
+  - **Fixed:** no `.sha256`; a dead `macos-port` push trigger.
+  - **Fixed (guard):** the exe's version comes from `rust/Cargo.toml` (`0.1.0`), so a `v1.0.0` tag would ship an exe saying 0.1.0. A tagged build now fails unless the tag equals `v` + the Cargo version. Bumping it is part of cutting the release (owner).
+  - Mac half: OPEN (Mac session). Proof needs one real tag (a test tag on a draft, deleted afterwards), owner's decision.
 
 ### H. Product evaluation (decide, don't build by default)
 - [ ] Competitor review (Claude Tracker, AI Usage Menu, MyUsage, the bozdemir widget, Claude Usage Bar, Mimir)
