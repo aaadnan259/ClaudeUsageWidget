@@ -4,7 +4,7 @@
 
 use super::history::History;
 use super::{Window, from_ts, limit_meta, now, parse_iso};
-use crate::config::{Store, creds_path, load_json, save_json};
+use crate::config::{Store, claude_dir, creds_path, load_json, save_json};
 use crate::logf;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -21,6 +21,13 @@ pub const TOKEN_URLS: [&str; 2] =
 /// Least time between two polls when something asks for an early refresh (menu, wake,
 /// a reset passing): repeated "Refresh now" clicks can't turn into a burst of requests.
 const MIN_GAP: f64 = 20.0;
+/// How often to look for a sign-in while there's none (a local file read, no request).
+const SIGNIN_RECHECK: f64 = 10.0;
+
+/// The credentials file's modified time, to notice Claude Code renewing or replacing it.
+fn creds_mtime() -> Option<std::time::SystemTime> {
+    std::fs::metadata(creds_path()).and_then(|m| m.modified()).ok()
+}
 
 /// True for an http(s) URL whose host is this computer (127.0.0.1, localhost or [::1]),
 /// with no user info. The only kind of URL the test overrides may point at.
@@ -255,7 +262,16 @@ impl LimitsFetcher {
                 Err(e) => last = e,
             }
         }
-        let tok = tok.ok_or(last)?;
+        let tok = tok.ok_or(match last {
+            // The token endpoint refused the refresh token (OAuth invalid_grant is a 400):
+            // the sign-in can't be renewed here, so it's "expired" (run `claude`), not a
+            // network problem.
+            FetchError::Http(c) if matches!(c, 400 | 401 | 403) => {
+                logf!("WARNING sign-in renewal refused (HTTP {c})");
+                FetchError::Http(401)
+            }
+            e => e,
+        })?;
         let mut data = match load_json(&creds_path()) {
             Some(Value::Object(m)) => m,
             _ => serde_json::Map::new(),
@@ -346,8 +362,14 @@ impl LimitsFetcher {
                 self.set_status("error", "Offline"); // demo-only: simulate losing the network
                 return;
             }
-            if std::env::var("CUW_DEMO_SCENARIO").as_deref() == Ok("pending") && now() - self.t0 > 15.0 {
+            let scenario = std::env::var("CUW_DEMO_SCENARIO").unwrap_or_default();
+            if scenario == "pending" && now() - self.t0 > 15.0 {
                 return; // no new data after the (demo) reset
+            }
+            // The first-run screens, without touching the real sign-in.
+            if let Some(st) = ["setup", "signin", "expired"].into_iter().find(|s| *s == scenario) {
+                self.set_status(st, if st == "expired" { "Sign-in expired" } else { "" });
+                return;
             }
             let w = self.demo_windows();
             let t = now();
@@ -363,7 +385,10 @@ impl LimitsFetcher {
             return;
         }
         let Some(mut oauth) = Self::read_oauth().filter(|o| o.get("accessToken").and_then(Value::as_str).is_some()) else {
-            self.set_status("signin", "");
+            // No Claude Code folder at all = Claude Code was never set up on this PC, which
+            // needs different help from "installed but not signed in".
+            let setup = std::env::var_os("CUW_CREDS_PATH").is_none() && !claude_dir().is_dir();
+            self.set_status(if setup { "setup" } else { "signin" }, "");
             return;
         };
         let plan = oauth.get("subscriptionType").and_then(Value::as_str).filter(|s| !s.is_empty()).map(|s| {
@@ -442,6 +467,11 @@ impl LimitsFetcher {
             return 3.0;
         }
         let interval = self.store.cfg_u64("limits_refresh_seconds").max(30) as f64;
+        // Not set up / not signed in: the poll only reads a local file (no request), so
+        // look again soon, and a fresh /login shows up within seconds.
+        if matches!(self.state.lock().unwrap().status.as_str(), "setup" | "signin") {
+            return SIGNIN_RECHECK.min(interval);
+        }
         let quick = offline_retry(self.fails.load(Ordering::Relaxed));
         if quick > 0.0 {
             return quick.min(interval);
@@ -466,9 +496,22 @@ impl LimitsFetcher {
             // Wait in short steps against the wall clock: Windows timed waits don't
             // advance while the PC sleeps, so one long wait can overrun by hours.
             let mut deadline = now() + self.next_wait();
+            // Sign-in expired: Claude Code renews it when the user runs `claude`. Watch the
+            // file (a local stat, no request) and try again as soon as it changes.
+            let expired = !self.demo && self.state.lock().unwrap().status == "expired";
+            let mut mtime = if expired { creds_mtime() } else { None };
             let (m, c) = &self.wake;
             let mut woke = m.lock().unwrap();
             while now() < deadline && !self.stopped.load(Ordering::Relaxed) {
+                if expired {
+                    let cur = creds_mtime();
+                    if cur != mtime {
+                        mtime = cur;
+                        logf!("credentials file changed; checking the sign-in again");
+                        let earliest = f64::from_bits(self.last_poll.load(Ordering::Relaxed)) + MIN_GAP;
+                        deadline = deadline.min(earliest.max(now()));
+                    }
+                }
                 if *woke {
                     *woke = false;
                     // An early refresh was asked for. Not while rate-limited (that's what
@@ -498,6 +541,19 @@ mod tests {
 
     fn fetcher() -> LimitsFetcher {
         LimitsFetcher::new(Arc::new(Store::for_tests()), Arc::new(History::new(vec![], false)), true)
+    }
+
+    #[test]
+    fn rechecks_soon_while_signed_out() {
+        let f = LimitsFetcher::new(Arc::new(Store::for_tests()), Arc::new(History::new(vec![], false)), false);
+        let normal = f.next_wait();
+        assert!(normal >= 30.0);
+        for st in ["setup", "signin"] {
+            f.set_status(st, "");
+            assert_eq!(f.next_wait(), SIGNIN_RECHECK, "{st}");
+        }
+        f.set_status("expired", "Sign-in expired"); // a request each time: normal interval
+        assert_eq!(f.next_wait(), normal);
     }
 
     #[test]

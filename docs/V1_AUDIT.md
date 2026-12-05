@@ -1,63 +1,152 @@
-# v1.0 readiness audit: Phase 1 (2026-12-04)
+# v1.0 readiness tracker
 
-Scope: the Windows Rust app (`rust/`), the macOS app (`macos/`), CI and the docs, at `main` = `b3b7cc9`. Local branch `docs-testing-main` (`18a37e4`, one docs commit, not pushed) is preserved.
-No code was changed in this phase.
+**This is the single source of truth for v1.0.** Both Claude Code sessions (Windows and Mac) work from it. Update it in the same change as the work.
+
+- **Baseline:** `main` = `cf957bd` (2026-12-04), which merges PR #4 (Windows hardening plus the Mac commit `57b81ff`; PR #5 closed as merged).
+- **CI on `cf957bd`:** Windows run #7 and macOS run #18 passed (build, tests, artifact). Release jobs were skipped because there's no tag; they have never run.
+- **Readiness:** **NOT READY.** Onboarding, real-world testing on both platforms, docs and the final report are still open.
 
 Status key:
-- **IMPLEMENTED**: already correct.
-- **NEEDS FIX**: a code or doc change is needed.
-- **NEEDS TESTING**: needs proof on real hardware or a real account.
-- **BLOCKED**: needs the owner.
+- **DONE**: implemented and tested as stated.
+- **OPEN**: work still to do.
+- **NEEDS TESTING**: built, but not proven on real hardware or a real account.
+- **BLOCKED**: needs an owner decision.
 - **DEFERRED**: after v1.0.
-- **N/A**: not applicable.
+- **N/A**: no change needed.
 
-## Findings
+## 1. Audit findings (Phase 1, reconciled with what's merged)
 
-| # | Area | Finding | Status | Priority |
-|---|---|---|---|---|
-| S1 | Security | `CUW_USAGE_URL` (Rust and Swift) and `CUW_TOKEN_URL` (Rust) are honoured by release builds. They take any URL and any scheme, so the OAuth token would go wherever the variable points. Some mitigation: whoever can set the user's environment can usually read `~/.claude` too. | FIXED on both (`v1-hardening`) | P0 |
-| S2 | Security | Swift `URLSession` follows redirects. It drops `Authorization` only for cross-host redirects, and an HTTPS→HTTP same-host redirect is still possible. Rust curl runs without `-L`, so it never follows redirects. | FIXED (Mac: redirect-refusing delegate) | P0 |
-| S3 | Security | Secrets are passed over stdin or a pipe and never on the command line or in the log. Checked: curl `-H @-` and `--data-binary @-`; the `security` output goes to a pipe; log lines carry only status, keys or codes. | IMPLEMENTED | n/a |
-| S4 | Security | Windows refresh writes `~/.claude/.credentials.json` through a tmp file plus rename. It re-reads the file first and prefers a token Claude Code already renewed. Claude Code could still write between the re-read and the rename (a window of milliseconds). The file inherits the profile ACL, which is user-only. | IMPLEMENTED (with a small race) | P2 |
-| S5 | Security | The Mac app only reads from the Keychain (`/usr/bin/security`, 120 s watchdog, deny respected for 30 min). It never writes credentials. | IMPLEMENTED | n/a |
-| S6 | Security | With `CLAUDE_CONFIG_DIR` set, Claude Code stores its Keychain item under a service name with a hash suffix. The Mac app looks only for `Claude Code-credentials`, so it reports "no sign-in" (the file fallback does honour `CLAUDE_CONFIG_DIR`). | FIXED (name rule confirmed on the Mac); NEEDS TESTING with a real custom-folder sign-in. Windows now honours `CLAUDE_CONFIG_DIR` too. | P1 |
-| S7 | CI | `actions/checkout@v5`, `upload-artifact@v5` and `download-artifact@v5` weren't pinned by SHA. The Rust actions are pinned. Permissions are least-privilege. | FIXED (`v1-hardening`) | P1 |
-| S8 | CI | No Dependabot or CodeQL. Enabling them is a repository setting. | BLOCKED (owner) | P2 |
-| S9 | Distribution | The Mac DMG is ad-hoc signed and not notarized, so Gatekeeper needs "Open Anyway". The Windows exe is unsigned, so SmartScreen warns. Fixing either needs a paid certificate or Apple Developer account. | BLOCKED (owner) | P2 |
-| D1 | Docs | The README says requests go "only to `api.anthropic.com`". Windows also POSTs to `console.anthropic.com` and `platform.claude.com` to renew the sign-in. | FIXED (`v1-hardening`) | P0 |
-| D2 | Docs | There's no LICENSE file. | BLOCKED (owner chooses) | P1 |
-| D3 | Docs | Screenshots are in `docs/images/` and are Windows-only. There are none from the Mac, and the requested `windows/` and `macos/` subfolders don't exist. | NEEDS FIX (Mac shots need the Mac) | P2 |
-| D4 | Docs | `docs/MACOS_TESTING.md` already points at `main` builds, but only in local commit `18a37e4`. | NEEDS FIX (push) | P1 |
-| A1 | API | A response with no known windows is an error: it keeps the last values and marks them stale, never 0%, on both platforms. | IMPLEMENTED | n/a |
-| A2 | API | `utilization` isn't clamped when parsed. But JSON can't carry NaN or infinity (both parsers reject them), and every ring, bar and progress drawing already clamps to 0–100. A value over 100 is shown as sent, which is honest. | N/A (no change) | n/a |
-| A3 | Activity | The dedup key is `(message.id ?? "", requestId ?? "")`. Lines missing both IDs all collapse into one event, so activity is undercounted. Real Claude Code assistant lines carry both, so this is an edge case. Same on both platforms. | FIXED on both | P1 |
-| A4 | Activity / UX | Account plan % (every device, including claude.ai) and this device's Claude Code activity are different things. The README says so; the card labels should say so too. | NEEDS TESTING (review labels) | P2 |
-| O1 | Onboarding | First-run states: no Claude Code, not signed in, Keychain denied, expired, offline. Messages exist on both platforms, but there's no guided first-run screen. | NEEDS FIX (design in Phase 3) | P1 |
-| T1 | Tests | Rust `cargo test`: 40 passed, 1 ignored (run today on Windows). | IMPLEMENTED | n/a |
-| T2 | Tests | macOS CI passed at `b3b7cc9` (`swift test` and the DMG build). | IMPLEMENTED | n/a |
-| T3 | Tests | Windows CI hasn't run since `c293676`: it triggers only on `rust/**`, `assets/**`, `shared/**` and the workflow file, and nothing there has changed since. | NEEDS TESTING (runs on the next Rust change) | P2 |
-| T4 | Tests | No regression tests for S1, S2 or A3. | NEEDS FIX (with the fixes) | P0/P1 |
+| # | Finding | Status | Evidence |
+|---|---|---|---|
+| S1 | `CUW_USAGE_URL` / `CUW_TOKEN_URL` accepted any URL in release builds, so the token could go anywhere | DONE | Loopback only on both platforms: Rust `is_loopback_url`, Swift `UsageAPI.isLoopbackURL`. Both test the same list: 5 accept and 18 reject cases. |
+| S2 | The Mac followed redirects | DONE | Redirect-refusing session plus a loopback-server test. Windows curl never followed redirects; it now also runs with `-q` and `--proto =https,http`. |
+| S3 | Secrets on a command line or in the log | DONE (already correct) | stdin/pipe only; log lines carry status codes and keys, never values |
+| S4 | Windows refresh write-back can race Claude Code's own write (milliseconds) | OPEN, P2 | Re-reads the file before writing and prefers a token Claude Code already renewed. Documented. |
+| S5 | The Mac only reads the Keychain, never writes it | DONE (already correct) | |
+| S6 | `CLAUDE_CONFIG_DIR` | DONE in code, NEEDS TESTING | Windows reads that folder. The Mac uses the suffixed Keychain name, confirmed with Claude Code 2.1.337. Neither platform has been tried with a real sign-in in a custom folder. |
+| S7 | `actions/*` not pinned | DONE | pinned by commit SHA in both workflows |
+| S8 | Dependabot / CodeQL | BLOCKED (owner) | repository settings |
+| S9 | Signing / notarization | BLOCKED (owner) | Windows: SmartScreen warns on the unsigned exe. Mac: ad-hoc signed, "Open Anyway". |
+| D1 | README said "only api.anthropic.com" | DONE | Every host is now listed; renewing the sign-in is marked Windows-only. |
+| D2 | No LICENSE | BLOCKED (owner) | Don't add one until the owner chooses. |
+| D3 | Screenshots are Windows-only, with no `windows/` and `macos/` folders | OPEN | Phase 5, needs the Mac |
+| D4 | `MACOS_TESTING.md` pointed at PR builds | DONE | `18a37e4`, merged in PR #4 |
+| A1 | An unrecognised API response must never show 0% | DONE (already correct) | Keeps the last values and marks them stale, on both platforms |
+| A2 | `utilization` not clamped | N/A | JSON can't carry NaN; all drawing clamps to 0–100; over 100 is shown as sent |
+| A3 | Activity lines with no ids collapsed into one event | DONE | Keyed by content (Windows: in-memory hash; Mac: SHA-256). Tests on both. |
+| A4 | Account plan % vs this device's Claude Code activity | OPEN | Phase 4, see §2-B |
+| O1 | Guided first run | OPEN | Phase 3, see §2-A |
+| T1 | Rust tests | DONE | `cargo test`: 43 passed, 1 ignored. Mock network test on the release build: 12/12. |
+| T2 | Swift tests | DONE | `swift test`: 45 passed (Intel Mac, and in CI) |
+| T3 | Windows CI hadn't run since `c293676` | DONE | passed on `cf957bd` |
+| T4 | Regression tests for S1, S2, A3 | DONE | see S1, S2, A3 |
 
-## Prioritized plan
+## 2. Remaining work, by phase
 
-**Phase 2: security and correctness**
-- P0, both platforms:
-  - Accept test URL overrides only for loopback HTTP(S): `127.0.0.1`, `localhost` and `::1`. Anything else is ignored and logged without its value.
-  - Add Rust unit tests. The local mock-network test keeps working against release builds.
-- P0, Mac: add a `URLSessionTaskDelegate` that refuses every redirect, plus a unit test for the URL validator.
-- P0: correct the README endpoint list (D1).
-- P1, both platforms: fall back to a per-line key (file + byte offset) when both IDs are empty. Add tests on both sides and a parity fixture case.
-- P1: pin the three `actions/*` steps by full commit SHA, keeping a `# v5` comment.
-- P2: clamp `utilization` to 0–100 and drop non-finite values, with tests on both platforms.
+Tick items only with evidence (a test name, CI run, or a dated manual check with the machine named).
 
-**Phase 3: first run (S6, O1)**
-- Mac: add the hashed Keychain service name for `CLAUDE_CONFIG_DIR`. This needs the Mac to confirm Claude Code's exact hash rule.
-- A short first-run checklist in the card when no sign-in is found: "Install Claude Code → run `claude` → /login". It never asks for tokens.
+### A. First-run onboarding (Phase 3)
+Windows is done on branch `v1-onboarding`; see ARCHITECTURE "First-run screens, Windows". The Mac is pending (brief to the Mac session).
+- [x] Windows: "Claude Code not set up" (no Claude Code folder) detected separately from "not signed in". Evidence: `first_run_test.py`.
+- [x] Windows: distinct screens for not set up, not signed in, sign-in expired, offline/error. Evidence: unit test `first_run_screens`, demo screenshots.
+- [ ] Mac: the same screens, plus Keychain denied.
+- [x] Windows: **Check again** and **Setup guide** actions.
+- [ ] Mac: Check again and Setup guide.
+- [x] Windows setup path in the card and README; it says the Claude desktop app's sign-in isn't enough.
+- [ ] macOS setup path (Terminal; the Keychain prompt explained).
+- [x] Never asks for passwords or tokens (unit test checks the wording). The text says the user runs `claude` / `/login` in a terminal; the app never opens one.
+- [x] Windows: a new sign-in is noticed within ~10 s with no network (the file is re-read). An expired sign-in is retried when the credentials file changes. Evidence: `first_run_test.py` (3.3 s), `expired_signin_test.py` (4.5 s).
+- [ ] Mac: notice a new sign-in from the Keychain item (and the file) without repeated Keychain prompts.
+- [x] Windows: a refused renewal now shows "Sign-in expired", not "HTTP 400".
+- [ ] Windows refinement (optional): while `expired`, the regular poll still re-sends the rejected token and tries renewal once per interval (2 min by default). The Mac holds the rejected token until the sign-in changes. Decide whether Windows should hold too.
+- [ ] First-run journey tested by a non-technical user, on both platforms.
 
-**Phase 4 and later:**
-- Labels (A4).
-- Mac screenshots.
-- Docs: a security model section in `ARCHITECTURE.md` and `MACOS.md`.
-- Final test pass and readiness report.
+### B. Usage labels (Phase 4)
+- [ ] Review the real labels in both cards.
+- [ ] Separate account-wide usage (plan %, every device and claude.ai) from this device's Claude Code activity.
+- [ ] Say that claude.ai chats count toward the plan % but not toward local activity.
+- [ ] Never imply local token counts equal Anthropic's billing or quota.
 
-Owner items: license, Dependabot/CodeQL, signing certificates, pushes and PRs.
+### C. macOS verification
+- [ ] Apple Silicon (physical)
+- [ ] macOS 14
+- [ ] Keychain Deny, then recovery
+- [ ] Real sign-in with a custom `CLAUDE_CONFIG_DIR`
+- [ ] Heatmap paging through older weeks
+- [ ] Clean install from a downloaded DMG
+- [ ] Launch at login (not built yet, MACOS.md: Phase 5)
+- [ ] Notifications / alerts (not built yet, MACOS.md: Phase 5)
+- [ ] Dark and light appearance
+- [ ] Refresh and recovery with a real account
+- Done so far: Intel Mac with a real account (theme, refresh throttle, card, CPU and memory fixes; see MACOS.md).
+
+### D. Windows verification
+- [ ] Clean install on a PC that never had the widget
+- [ ] Upgrade from an older version
+- [ ] Uninstall and cleanup
+- [ ] Start menu and desktop shortcuts
+- [ ] Start with Windows
+- [ ] Sign-in expiry and recovery
+- [ ] Network loss and recovery
+- [ ] Multiple monitors
+- [ ] Taskbar on other edges
+- [ ] Auto-hiding taskbar
+- [ ] DPI scaling (100/125/150/200%)
+- [ ] No processes left after Quit
+- Automated coverage so far: unit tests, and the mock network test (renewal, 401/403/429, offline retries, crash restart).
+
+### E. Activity scanner robustness
+Already covered by tests (both platforms unless noted):
+- partial final lines: `counts_dedupes_and_waits_for_complete_lines`
+- streamed duplicates
+- missing ids: `lines_without_ids_are_not_merged`
+- 4-week buckets: `four_weeks_newest_first_with_correct_buckets`
+- large real logs, timing only: an ignored test
+
+Still to cover:
+- [ ] truncated or replaced files (the code re-reads from 0; no test)
+- [ ] concurrent writes while scanning
+- [ ] many projects
+- [ ] time-zone boundaries
+- [ ] daylight-saving changes
+- [ ] historical heatmap accuracy against a known dataset
+- [ ] memory and time on a large transcript set, measured on both platforms (Mac peak 20 MB after the fix)
+
+### F. Performance (re-measure; don't reuse old numbers)
+- [ ] Windows idle CPU and memory
+- [ ] Windows with the card open
+- [ ] macOS idle
+- [ ] macOS with the popover open
+- [ ] Startup time
+- [ ] Large-transcript scan
+- [ ] Polling frequency (expected: one request per refresh interval, at least 20 s apart)
+- [ ] Refresh and sleep/wake
+
+### G. Docs, screenshots and distribution (Phase 5)
+- [ ] Real macOS screenshots
+- [ ] `docs/images/windows/` and `docs/images/macos/`
+- [ ] README gives both platforms equal weight
+- [ ] Every install and troubleshooting step checked
+- [ ] LICENSE (only after the owner chooses)
+- [ ] Windows release checksum: the macOS release ships a `.sha256`, the Windows release job doesn't yet
+- [ ] macOS DMG checksum instructions checked
+- [ ] Signing and notarization path documented
+- [ ] Release workflow checked end to end before any tag (it has never run)
+
+### H. Product evaluation (decide, don't build by default)
+- [ ] Competitor review (Claude Tracker, AI Usage Menu, MyUsage, the bozdemir widget, Claude Usage Bar, Mimir)
+- [ ] Evaluate: multiple accounts, better per-model usage, Mac notifications, 30-day history, WidgetKit, API spend, Codex, a terminal statusline
+- [ ] Decide what's in v1.0 and what's deferred
+
+### I. Final report (Phase 6)
+- [ ] The A–J report: executive summary, finding matrix, files changed, security, onboarding, testing, docs, deferred work, owner decisions, readiness.
+- No release tag until this is done.
+
+## 3. Owner decisions
+| Decision | Status |
+|---|---|
+| License | open |
+| Dependabot / CodeQL | open (recommended for a public repo) |
+| Signing / notarization | open (costs money) |
+| Delete `docs-testing-main` | Its commit is in `main`. Keep it until the owner says. |
+| Release tag | not yet |

@@ -286,6 +286,13 @@ pub fn open_folder(path: &std::path::Path) {
     let _ = std::process::Command::new("explorer.exe").arg(path).spawn();
 }
 
+/// Opens an https URL in the default browser. Only fixed URLs from the app's own code.
+pub fn open_url(url: &str) {
+    if url.starts_with("https://") {
+        let _ = std::process::Command::new("explorer.exe").arg(url).spawn();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::is_claude_window;

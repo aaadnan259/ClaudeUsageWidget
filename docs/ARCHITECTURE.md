@@ -773,3 +773,13 @@ Details and test notes: [MACOS.md](MACOS.md) ("v1.0 hardening (Mac)").
 - **Activity fix:** lines with neither id are keyed by a SHA-256 of the raw line (Windows uses an in-memory hash; only counts must match, not keys).
 - **`CLAUDE_CONFIG_DIR` Keychain name:** with it set, Claude Code names the Keychain item `Claude Code-credentials-` + the first 8 hex digits of SHA-256(NFC(the value exactly as set)); a trailing slash counts. Confirmed with Claude Code 2.1.337. The Mac tries the suffixed name first, then the plain one. Reading a real sign-in from a suffixed item isn't tested yet.
 - **Tests:** `swift test` 45 passed on the Intel Mac; CI runs on the PR.
+
+### First-run screens, Windows (2026-12-04, branch `v1-onboarding`)
+- **New status `setup`:** no sign-in *and* no Claude Code folder (`CLAUDE_CONFIG_DIR` or `%USERPROFILE%\.claude`) means Claude Code was never set up, which needs different help from `signin` (folder present, no sign-in). Skipped when `CUW_CREDS_PATH` is set.
+- **Card screens** (`empty_text` / `empty_buttons` in `ui/card.rs`): numbered steps for setup / not signed in, a shorter one for expired. Each says the Claude desktop app's sign-in isn't enough. Buttons: **Check again** (= Refresh now, still at least 20 s apart) and **Setup guide** (opens the README's "Before you start" on GitHub). Errors get Check again only. Never asks for a password or token; the user runs `claude` → `/login` in their own terminal.
+- **Pill:** "Set up Claude Code / Then claude → /login". Sign-in messages drop the "· N today" suffix, which didn't fit and cut the text off.
+- **Faster pickup, no network:** while `setup`/`signin`, the poll (a local file read) repeats every 10 s (`SIGNIN_RECHECK`). While `expired`, the wait loop stats the credentials file and retries as soon as it changes (Claude Code renewed it), at least `MIN_GAP` after the last poll; nothing is sent while nothing changes.
+- **Renewal refused = expired:** a 400/401/403 from the token endpoint (OAuth `invalid_grant` is a 400) used to show as "HTTP 400" under "Can't reach Anthropic". It now maps to `expired`.
+- **Demo:** `CUW_DEMO_SCENARIO=setup|signin|expired`.
+- **Tests:** unit tests `first_run_screens`, `rechecks_soon_while_signed_out`, `freshness_states` (setup). Journeys against a mock server with a fake `CLAUDE_CONFIG_DIR`: `rust/scripts/first_run_test.py` (6/6: no requests while signed out, sign-in picked up in 3.3 s, one request, token never logged) and `expired_signin_test.py` (5/5: renewed file noticed in 4.5 s). `mock_network_test.py` still 12/12.
+- **Not yet:** the Mac version (brief sent to the Mac session); a test with a non-technical user.

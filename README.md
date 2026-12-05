@@ -262,7 +262,8 @@ These are the last numbers the widget knew, kept visible but marked as out of da
 | **Offline** | Nothing. It retries after 10, 20, 40 and 80 seconds, and recovers on its own. |
 | **Sign-in expired** | Run `claude` in a terminal. Claude Code renews its sign-in, and the widget picks it up. |
 | **Rate-limited, retrying** | Nothing. Anthropic asked it to slow down; it backs off and tries again. |
-| **No sign-in found** | Do [Before you start](#before-you-start). |
+| **No sign-in found** / **Not signed in** | Do [Before you start](#before-you-start). On Windows the card shows the steps, and your numbers appear within seconds of `/login`. |
+| **Claude Code not set up** (Windows) | Claude Code isn't installed yet (there's no Claude Code folder). Do [Before you start](#before-you-start). |
 </details>
 
 <details>
@@ -342,7 +343,7 @@ cargo test
 .\target\release\ClaudeUsageWidget.exe --demo      # fake numbers; never writes settings
 ```
 
-Demo switches (environment variables): `CUW_DEMO_OFFLINE=1` goes stale after 25 s, `CUW_DEMO_STILL=1` holds the values steady, `CUW_DEMO_SCENARIO=warn|crit|pending` shows 80%, 93% or "reset · updating".
+Demo switches (environment variables): `CUW_DEMO_OFFLINE=1` goes stale after 25 s, `CUW_DEMO_STILL=1` holds the values steady, `CUW_DEMO_SCENARIO=warn|crit|pending` shows 80%, 93% or "reset · updating", and `setup|signin|expired` shows the first-run screens (Windows).
 
 Network tests against a local stand-in for Anthropic's server, with a fake sign-in (quit the installed widget first):
 
