@@ -39,7 +39,7 @@ Status key:
 | A4 | Account plan % vs this device's Claude Code activity | DONE on both (Windows #13, Mac #14) | Phase 4, see §2-B |
 | O1 | Guided first run | DONE in code on both (#6, #10), and tested on a real Mac (#12); still to test: the Mac "not set up" screen, and a first run by a non-technical user | Phase 3, see §2-A |
 | T1 | Rust tests | DONE | `cargo test`: 47 passed, 1 ignored (`63c80d4`). Release build: `mock_network_test.py` 12/12, `first_run_test.py` 6/6, `expired_signin_test.py` 8/8. Windows CI passed on #13. |
-| T2 | Swift tests | DONE | `swift test`: 69 passed (Intel Mac, branch `v1-mac-scanner-tests`) |
+| T2 | Swift tests | DONE | `swift test`: 69 passed (Intel Mac, and macOS CI on #20) |
 | T3 | Windows CI hadn't run since `c293676` | DONE | passed on `cf957bd` |
 | T4 | Regression tests for S1, S2, A3 | DONE | see S1, S2, A3 |
 

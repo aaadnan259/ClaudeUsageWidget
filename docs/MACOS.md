@@ -100,7 +100,8 @@ Deliberate differences:
 - San Francisco instead of Segoe UI, and the menu bar popover's own window and material instead of acrylic.
 - The footer has a ↻ button after "Updated …" (the Windows card has none; its pill's menu refreshes, and the Mac has no pill). The text and button are one click target; ⌘R and right-click → Refresh Now work too.
 - Settings lists only what works on the Mac: **Launch at login** in place of Start with Windows; no pill, taskbar or alert rows.
-- Not ported: closing on Esc, and the open fade/slide (macOS animates the popover itself).
+- Esc closes the card, as on Windows. The Mac does it with a key monitor that clicks the menu bar item (`Platform/EscToClose.swift`), so the item is ready for the next click.
+- Not ported: the open fade/slide (macOS animates the popover itself).
 
 `ClaudeUsageWidget --snapshot <folder>` renders the card with demo data to PNGs (rings, bars, settings, first-run screens; dark and light) to compare with `docs/images/windows/card-*.png`. The README images in `docs/images/macos/` are `--demo --window` captures with `CUW_DEMO_NO_CHIP=1` and `CUW_WINDOW_BACKDROP=1`, so they show the real popover material and nothing from the desktop.
 
@@ -150,6 +151,7 @@ Shown when there are no numbers at all; with cached numbers the card keeps showi
 - **Compact card** (`CUW_SCREEN_HEIGHT=600`): the activity section left out, card 420 points tall.
 - **Keychain refused** (login keychain locked, a test copy with an empty data folder): one dialog, cancelled → the denied screen and "Allow Keychain access", no further prompts. **Check again** → a second dialog; password → real numbers.
 - **Offline:** Wi-Fi off for 4 minutes → greyed numbers, "Offline", forecast paused; fetched 28 s after Wi-Fi returned.
+- **Closing the card** (local build with Esc added, owner's report): Esc closes it, from settings too, and it reopens on the main view; the next single click on the ring opens it; clicking elsewhere closes it.
 - **Found and fixed:** offline retries had become 20/20/40/80 s since the first-run work (the 20 s gap was applied to every request). Now only a sign-in pickup waits for it; measured against a dead local port: 10, 21, 40, 80 s.
 - **Found and fixed:** with a long stale message the footer cut off the reason beside the ↻ button; it now shows the reason alone when both don't fit.
 - At start-up a saved window whose reset time has passed isn't shown (as on Windows), so after a long gap only the weekly limit may appear until the first fetch.
@@ -276,6 +278,7 @@ shared/fixtures/parity_cases.json
 
 ## Change history
 - **2026-12-05, v1.0 Phase 5 (Mac):** the default theme is Auto; **Launch at login** in settings; the DMG's `.sha256` names the bare file; the release job drops the dead `macos-port` branch, rejects tags that aren't `vX.Y.Z` and checks the DMG name and checksum; test switches `CUW_DEMO_NO_CHIP`, `CUW_SCREEN_HEIGHT`, `CUW_WINDOW_BACKDROP`; screenshots in `docs/images/macos/`. Fixed on the way: offline retries start at 10 s again, and the stale footer no longer cuts off the reason. Checked: 59 tests; a local `1.0.0` build and DMG, with the checksum verified from a copied pair. The release job itself has never run.
+- **2026-12-05, Esc closes the card (Mac):** also from settings. Checked by the owner on the real popover with a local build; 69 tests.
 - **2026-12-05, activity scanner tests (Mac):** `ScannerRobustnessTests.swift` covers files truncated, replaced or written during a scan, many projects, time zones, daylight saving and a known four-week dataset. Fixed: a file replaced under the same name is read from the start; where the clocks skip midnight, earlier days no longer start at 1 AM.
 - **2026-12-04, usage labels (v1.0 Phase 4):** the activity section is headed "Claude Code on this Mac" with "Local estimate · claude.ai and other devices not included" under it (the card is 16.6 pt taller), and the tiles' tooltip says these are not Anthropic's figures while the limits cover the whole account. The words are in `UsageCore/ActivityLabels.swift` and match `rust/src/ui/card_extra.rs`. Checked: `ActivityLabelsTests` and `--snapshot` in light and dark. Not checked in the real menu bar popover.
 
