@@ -25,10 +25,10 @@ Status key:
 | S5 | The Mac only reads the Keychain, never writes it | DONE (already correct) | |
 | S6 | `CLAUDE_CONFIG_DIR` | DONE in code, NEEDS TESTING | Windows reads that folder. The Mac uses the suffixed Keychain name, confirmed with Claude Code 2.1.337. Neither platform has been tried with a real sign-in in a custom folder. |
 | S7 | `actions/*` not pinned | DONE | pinned by commit SHA in both workflows |
-| S8 | Dependabot / CodeQL | BLOCKED (owner) | repository settings |
-| S9 | Signing / notarization | BLOCKED (owner) | Windows: SmartScreen warns on the unsigned exe. Mac: ad-hoc signed, "Open Anyway". |
+| S8 | Dependabot / CodeQL | Dependabot: DONE (config file); CodeQL: DEFERRED | `.github/dependabot.yml`: monthly grouped PRs for actions and Rust crates (no settings changed). Dependabot *security alerts* are a repository setting the owner can switch on. CodeQL deferred: Rust is memory-safe, the network surface is small and audited, Swift analysis is costly on Mac runners. |
+| S9 | Signing / notarization | DEFERRED (owner decision 2026-12-04) | Not before wider sharing (Mac Developer ID is $99/yr; Windows signing also costs). The README documents SmartScreen "Run anyway" and Gatekeeper "Open Anyway". Revisit before any public promotion. |
 | D1 | README said "only api.anthropic.com" | DONE | Every host is now listed; renewing the sign-in is marked Windows-only. |
-| D2 | No LICENSE | BLOCKED (owner) | Don't add one until the owner chooses. |
+| D2 | No LICENSE | DONE | MIT, chosen by the owner 2026-12-04 (`LICENSE`, README "License") |
 | D3 | Screenshots are Windows-only, with no `windows/` and `macos/` folders | OPEN | Phase 5, needs the Mac |
 | D4 | `MACOS_TESTING.md` pointed at PR builds | DONE | `18a37e4`, merged in PR #4 |
 | A1 | An unrecognised API response must never show 0% | DONE (already correct) | Keeps the last values and marks them stale, on both platforms |
@@ -125,12 +125,13 @@ Still to cover:
 ### G. Docs, screenshots and distribution (Phase 5)
 - [ ] Real macOS screenshots
 - [ ] `docs/images/windows/` and `docs/images/macos/`
-- [ ] README gives both platforms equal weight
+- [ ] README gives both platforms equal weight (setup steps and "What the numbers mean" now cover both; Mac screenshots still missing)
+- [x] Non-technical walkthrough in the README: plain-language setup, the desktop-app note, account vs this computer, expired and offline help
 - [ ] Every install and troubleshooting step checked
-- [ ] LICENSE (only after the owner chooses)
+- [x] LICENSE: MIT
 - [ ] Windows release checksum: the macOS release ships a `.sha256`, the Windows release job doesn't yet
 - [ ] macOS DMG checksum instructions checked
-- [ ] Signing and notarization path documented
+- [ ] Signing and notarization path documented (decision: deferred; see S9)
 - [ ] Release workflow checked end to end before any tag (it has never run)
 
 ### H. Product evaluation (decide, don't build by default)
@@ -145,8 +146,8 @@ Still to cover:
 ## 3. Owner decisions
 | Decision | Status |
 |---|---|
-| License | open |
-| Dependabot / CodeQL | open (recommended for a public repo) |
-| Signing / notarization | open (costs money) |
+| License | MIT (decided 2026-12-04) |
+| Dependabot / CodeQL | Dependabot config added; security alerts: owner can switch on in settings; CodeQL deferred |
+| Signing / notarization | deferred until wider sharing |
 | Delete `docs-testing-main` | Its commit is in `main`. Keep it until the owner says. |
 | Release tag | not yet |

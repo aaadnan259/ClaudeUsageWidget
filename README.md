@@ -33,13 +33,14 @@
 - [Before you start](#before-you-start)
 - [Install on Windows](#install-on-windows)
 - [Install on macOS](#install-on-macos)
-- [Using it](#using-it)
+- [Using it](#using-it) and [what the numbers mean](#what-the-numbers-mean)
 - [Settings](#settings)
 - [Troubleshooting](#troubleshooting)
 - [Privacy and security](#privacy-and-security)
 - [How it works](#how-it-works)
 - [For developers](#for-developers)
 - [Project layout](#project-layout)
+- [License](#license)
 
 ---
 
@@ -76,16 +77,18 @@ If you use Claude Pro or Max, your usage is limited per **5-hour session** and p
 
 ## Before you start
 
-The widget doesn't have its own login. It borrows the sign-in from **Claude Code**, Anthropic's command-line tool, so you need that installed and signed in once.
+The widget has no login of its own and never asks for your password. It borrows the sign-in from **Claude Code**, Anthropic's tool for using Claude by typing commands. You need it installed and signed in once.
 
-1. Install Claude Code: see [Anthropic's instructions](https://docs.anthropic.com/en/docs/claude-code).
-2. Open a terminal (PowerShell on Windows, Terminal on macOS) and run:
-   ```
-   claude
-   ```
-3. If it asks you to log in, type `/login` and follow the steps in your browser. Then type `/exit`.
+> **Signing in to the Claude desktop app isn't enough.** The desktop app keeps its sign-in to itself, so the widget can't use it. Sign in to Claude Code once, as below.
 
-> **On a Mac, do this in Terminal.** Being signed in to the Claude desktop app is not enough: the widget needs the sign-in that `claude` → `/login` saves.
+1. **Install Claude Code.** Follow [Anthropic's instructions](https://docs.anthropic.com/en/docs/claude-code) for your system.
+2. **Open a terminal**, a plain window where you type commands instead of clicking:
+   - **Windows:** click Start, type **Terminal** and open it. PowerShell or Command Prompt work too.
+   - **macOS:** open **Terminal** from Applications → Utilities, or search for it with ⌘Space.
+3. **Type `claude` and press Enter.**
+4. **If it asks you to log in, type `/login` and press Enter.** Your browser opens. Sign in to your Claude account there and allow access. Then type `/exit`, and you can close the terminal.
+
+That's all. If the widget is already running, your numbers appear within seconds, with no restart needed. On Windows, until you've done this, the widget's card shows these steps with **Check again** and **Setup guide** buttons.
 
 ---
 
@@ -180,9 +183,7 @@ More detail, including what was tested: [docs/MACOS.md](docs/MACOS.md).
 - **⚙** opens settings
 - **‹ ›** pages the heatmap back up to 4 weeks; hover a cell for its numbers
 
-**Reading the card:**
-- **5-hour window:** the solid line is what actually happened; the dashed line is a projection, never a measurement
-- **Claude Code activity** counts only Claude Code. Chats on claude.ai aren't in it, but they *are* counted in the plan %
+**Reading the card:** see [What the numbers mean](#what-the-numbers-mean).
 
 **Shows only while you use Claude** (on by default): the pill appears while a Claude window has focus or Claude Code is working, and hides 5 minutes after. The tray icon and alerts keep working while it's hidden.
 
@@ -199,6 +200,15 @@ Click the ring in the menu bar to open the card. It's the Windows card shown abo
 - **‹ ›** pages the heatmap back up to 4 weeks; hover a cell for its numbers
 
 **Right-click the card** for refresh now, open the data folder and quit.
+
+### What the numbers mean
+
+- **Session (5-hour):** how much of your current 5-hour allowance you've used. The window starts with your first message and resets 5 hours later; the card shows when.
+- **Weekly:** how much of your weekly allowance you've used, and when it resets.
+- **These two cover your whole Claude account.** They come from Anthropic and include claude.ai in a browser, the Claude apps and Claude Code, on every computer you use.
+- **Claude Code activity is only this computer's Claude Code.** It's counted from records Claude Code keeps on this computer, and it never leaves it. So the percentages can rise while this computer's activity stays the same: that just means you used Claude somewhere else. The token counts are an estimate for your own interest, not Anthropic's billing.
+- **5-hour timeline:** the solid line is what actually happened; the dashed line is a projection, never a measurement.
+- **Grey numbers with an amber dot** are the last values the widget knew. It couldn't update them; hover the pill or read the card's bottom line for why. See [Troubleshooting](#troubleshooting).
 
 ---
 
@@ -259,8 +269,8 @@ These are the last numbers the widget knew, kept visible but marked as out of da
 
 | Reason | What to do |
 |---|---|
-| **Offline** | Nothing. It retries after 10, 20, 40 and 80 seconds, and recovers on its own. |
-| **Sign-in expired** | Run `claude` in a terminal. Claude Code renews its sign-in, and the widget picks it up. |
+| **Offline** / **Can't reach Anthropic** | Check that your internet works. Otherwise nothing: it retries after 10, 20, 40 and 80 seconds, and recovers on its own. |
+| **Sign-in expired** | Open a terminal and run `claude`. Claude Code renews its sign-in, and the widget picks it up by itself. If Claude Code asks you to log in, type `/login`. |
 | **Rate-limited, retrying** | Nothing. Anthropic asked it to slow down; it backs off and tries again. |
 | **No sign-in found** / **Not signed in** | Do [Before you start](#before-you-start). On Windows the card shows the steps, and your numbers appear within seconds of `/login`. |
 | **Claude Code not set up** (Windows) | Claude Code isn't installed yet (there's no Claude Code folder). Do [Before you start](#before-you-start). |
@@ -417,5 +427,11 @@ assets/               app icon
 docs/                 architecture, macOS notes, test checklist, images
 .github/workflows/    CI for Windows and macOS
 ```
+
+---
+
+## License
+
+[MIT](LICENSE). Not affiliated with or endorsed by Anthropic. "Claude" and "Claude Code" are Anthropic's names, used here only to say what the widget works with.
 
 <p align="center"><sub>Screenshots use demo numbers and made-up activity.</sub></p>

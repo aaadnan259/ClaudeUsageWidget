@@ -783,3 +783,8 @@ Details and test notes: [MACOS.md](MACOS.md) ("v1.0 hardening (Mac)").
 - **Demo:** `CUW_DEMO_SCENARIO=setup|signin|expired`.
 - **Tests:** unit tests `first_run_screens`, `rechecks_soon_while_signed_out`, `freshness_states` (setup). Journeys against a mock server with a fake `CLAUDE_CONFIG_DIR`: `rust/scripts/first_run_test.py` (6/6: no requests while signed out, sign-in picked up in 3.3 s, one request, token never logged) and `expired_signin_test.py` (5/5: renewed file noticed in 4.5 s). `mock_network_test.py` still 12/12.
 - **Not yet:** the Mac version (brief sent to the Mac session); a test with a non-technical user.
+
+### README walkthrough, license, Dependabot (2026-12-04, branch `docs-v1-readme`)
+- **README:** "Before you start" rewritten for non-technical readers (what a terminal is, both platforms, the desktop-app note up front, numbers appear within seconds). New "What the numbers mean": session and weekly are the whole account; Claude Code activity is this computer only and an estimate. Plainer expired and offline rows.
+- **License:** MIT (owner's decision).
+- **Dependabot:** `.github/dependabot.yml`, monthly grouped PRs for GitHub Actions and the Rust crates. CodeQL and code signing deferred (see `docs/V1_AUDIT.md` S8/S9).
