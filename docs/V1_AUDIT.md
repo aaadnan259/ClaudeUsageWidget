@@ -39,7 +39,7 @@ Status key:
 | A4 | Account plan % vs this device's Claude Code activity | DONE on both (Windows #13, Mac #14) | Phase 4, see §2-B |
 | O1 | Guided first run | DONE in code on both (#6, #10), and tested on a real Mac (#12); still to test: the Mac "not set up" screen, and a first run by a non-technical user | Phase 3, see §2-A |
 | T1 | Rust tests | DONE | `cargo test`: 47 passed, 1 ignored (`63c80d4`). Release build: `mock_network_test.py` 12/12, `first_run_test.py` 6/6, `expired_signin_test.py` 8/8. Windows CI passed on #13. |
-| T2 | Swift tests | DONE | `swift test`: 59 passed (Intel Mac on `a97e6df`; macOS CI green on it) |
+| T2 | Swift tests | DONE | `swift test`: 69 passed (Intel Mac, branch `v1-mac-scanner-tests`) |
 | T3 | Windows CI hadn't run since `c293676` | DONE | passed on `cf957bd` |
 | T4 | Regression tests for S1, S2, A3 | DONE | see S1, S2, A3 |
 
@@ -107,13 +107,14 @@ Already covered by tests (both platforms unless noted):
 - large real logs, timing only: an ignored test
 
 Still to cover:
-- [ ] truncated or replaced files (the code re-reads from 0; no test)
-- [ ] concurrent writes while scanning
-- [ ] many projects
-- [ ] time-zone boundaries
-- [ ] daylight-saving changes
-- [ ] historical heatmap accuracy against a known dataset
-- [ ] memory and time on a large transcript set, measured on both platforms (Mac peak 20 MB after the fix)
+Mac tests are in `ScannerRobustnessTests.swift` (2026-12-05, `swift test` on the Intel Mac). Tick a line when Windows has it too.
+- [ ] truncated or replaced files. Mac: DONE. **Fixed:** a file replaced by one at least as long (or deleted and recreated) was read from the old position, losing lines; another file under the same name is now read from the start. Not detected: the same file rewritten in place and longer. Windows: OPEN.
+- [ ] concurrent writes while scanning. Mac: DONE (a second thread appends in pieces that split lines). Windows: OPEN.
+- [ ] many projects. Mac: DONE (200 projects with nested folders; a line copied into 200 files counts once). Windows: OPEN.
+- [ ] time-zone boundaries. Mac: DONE. Windows: OPEN.
+- [ ] daylight-saving changes. Mac: DONE. **Fixed:** in zones whose clocks skip midnight (Havana, Santiago), on that day the earlier days started at 1 AM, so 0:00–0:59 was counted a day early. Windows: OPEN.
+- [ ] historical heatmap accuracy against a known dataset. Mac: DONE (four weeks of files, all 672 cells). Windows: OPEN.
+- [ ] memory and time on a large transcript set, measured on both platforms. Mac: 33 files, 499 MB, release build, two runs: 4.9–5.2 s CPU in the first 30 s, footprint 20 MB (peak 29 MB). Windows: OPEN.
 
 ### F. Performance (re-measure; don't reuse old numbers)
 - [ ] Windows idle CPU and memory

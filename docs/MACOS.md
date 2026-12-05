@@ -276,6 +276,7 @@ shared/fixtures/parity_cases.json
 
 ## Change history
 - **2026-12-05, v1.0 Phase 5 (Mac):** the default theme is Auto; **Launch at login** in settings; the DMG's `.sha256` names the bare file; the release job drops the dead `macos-port` branch, rejects tags that aren't `vX.Y.Z` and checks the DMG name and checksum; test switches `CUW_DEMO_NO_CHIP`, `CUW_SCREEN_HEIGHT`, `CUW_WINDOW_BACKDROP`; screenshots in `docs/images/macos/`. Fixed on the way: offline retries start at 10 s again, and the stale footer no longer cuts off the reason. Checked: 59 tests; a local `1.0.0` build and DMG, with the checksum verified from a copied pair. The release job itself has never run.
+- **2026-12-05, activity scanner tests (Mac):** `ScannerRobustnessTests.swift` covers files truncated, replaced or written during a scan, many projects, time zones, daylight saving and a known four-week dataset. Fixed: a file replaced under the same name is read from the start; where the clocks skip midnight, earlier days no longer start at 1 AM.
 - **2026-12-04, usage labels (v1.0 Phase 4):** the activity section is headed "Claude Code on this Mac" with "Local estimate · claude.ai and other devices not included" under it (the card is 16.6 pt taller), and the tiles' tooltip says these are not Anthropic's figures while the limits cover the whole account. The words are in `UsageCore/ActivityLabels.swift` and match `rust/src/ui/card_extra.rs`. Checked: `ActivityLabelsTests` and `--snapshot` in light and dark. Not checked in the real menu bar popover.
 
 ## Roadmap
