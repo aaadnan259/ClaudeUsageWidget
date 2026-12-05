@@ -14,9 +14,13 @@ pub struct CardCtx<'a> {
     pub autostart: bool,
 }
 
-pub const STATS_TIP: &str = "Claude Code only, from local logs: input + output + cache-write tokens (cache reads excluded). \
-Responses = model responses, including tool steps. Tokens/min = average over the last 10 minutes. \
-claude.ai chats are not included here, but do count toward your plan limits above.";
+pub const STATS_TIP: &str = "Claude Code on this PC only, estimated from its local logs: input + output + cache-write tokens \
+(cache reads excluded). Responses = model responses, including tool steps. Tokens/min = average over the last 10 minutes. \
+These are not Anthropic's figures. The limits above cover your whole account: claude.ai, the Claude apps and Claude Code \
+on any device. That's why they can rise while this stays the same.";
+/// The activity section's heading and the line under it: this PC, not the account.
+pub const ACTIVITY_HEAD: &str = "CLAUDE CODE ON THIS PC";
+pub const ACTIVITY_NOTE: &str = "Local estimate · claude.ai and other devices not included";
 pub const STALE_TIP: &str = "Showing the last known values until the next successful update.";
 pub const PEAK_TIP: &str = "Highest weekly % the widget recorded in your previous weekly window (it only records while it is running).";
 
@@ -25,6 +29,8 @@ const W700: u32 = 700;
 const TILE_H: f32 = 71.0;
 const HM_LABEL: f32 = 26.0;
 const HM_GAP: f32 = 2.0;
+/// The note line under the activity heading.
+const NOTE_H: f32 = 2.0 + 14.6;
 
 pub fn cell_size() -> f32 {
     (CW - HM_LABEL - HM_GAP * 24.0) / 24.0
@@ -32,7 +38,7 @@ pub fn cell_size() -> f32 {
 
 /// Height of the activity section, from the divider down (excluding the footer margin).
 pub fn activity_h(stats: Option<&Stats>) -> f32 {
-    let head = 16.0 + 1.0 + 16.0 + 15.0 + 10.0;
+    let head = 16.0 + 1.0 + 16.0 + 15.0 + NOTE_H + 10.0;
     if stats.is_none() {
         return head + 34.0;
     }
@@ -85,9 +91,10 @@ impl CardView {
         c.fill_rect(PAD_X, y, CW, 1.0, 0.0, t.line);
         y += 1.0 + 16.0;
         if let Some(f) = c.solid_brush(t.faint) {
-            c.text("CLAUDE CODE ACTIVITY", 11.0, W600, PAD_X, y, CW, 15.0, Align::Left, &f, &[]);
+            c.text(ACTIVITY_HEAD, 11.0, W600, PAD_X, y, CW, 15.0, Align::Left, &f, &[]);
+            c.text(ACTIVITY_NOTE, 11.0, 400, PAD_X, y + 15.0 + 2.0, CW, 14.6, Align::Left, &f, &[]);
         }
-        y += 15.0 + 10.0;
+        y += 15.0 + NOTE_H + 10.0;
         let Some(s) = ctx.stats else {
             c.fill_rect(PAD_X, y, (CW - 16.0) / 3.0, 34.0, 12.0, t.chip);
             if let Some(b) = c.solid_brush(t.sub) {

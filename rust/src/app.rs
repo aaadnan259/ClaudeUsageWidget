@@ -699,7 +699,7 @@ impl App {
     fn on_menu(&mut self, id: u32) {
         match id {
             M_SHOW => self.toggle_card(),
-            M_REFRESH => self.limits.refresh_now(),
+            M_REFRESH => self.limits.refresh_by_user(),
             M_BARS | M_RING | M_TEXT => {
                 let s = match id { M_BARS => "bars", M_RING => "ring", _ => "text" };
                 let mut ch = serde_json::Map::new();
@@ -974,7 +974,7 @@ impl App {
             Some(Hit::Folder) => W::open_folder(&data_dir()),
             Some(Hit::Retry) => {
                 logf!("check again clicked");
-                self.limits.refresh_now();
+                self.limits.refresh_by_user();
             }
             Some(Hit::Guide) => W::open_url(SETUP_GUIDE_URL),
             Some(Hit::Quit) => {
@@ -1119,7 +1119,7 @@ unsafe extern "system" fn host_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
             LRESULT(0)
         }
         WM_APP_REFRESH => {
-            with_app(|a| a.limits.refresh_now());
+            with_app(|a| a.limits.refresh_by_user());
             LRESULT(0)
         }
         // Asked to close (the installer updating it, or Windows): quit cleanly so the tray

@@ -695,6 +695,19 @@ mod tests {
     }
 
     #[test]
+    fn activity_is_labelled_as_this_pc_not_the_account() {
+        use super::card_extra::{ACTIVITY_HEAD, ACTIVITY_NOTE, STATS_TIP};
+        assert!(ACTIVITY_HEAD.contains("THIS PC"));
+        assert!(ACTIVITY_NOTE.contains("estimate") && ACTIVITY_NOTE.contains("claude.ai"));
+        // the tip explains the split, and never presents local counts as Anthropic's
+        assert!(STATS_TIP.contains("not Anthropic's figures") && STATS_TIP.contains("whole account"));
+        for t in [ACTIVITY_HEAD, ACTIVITY_NOTE, STATS_TIP] {
+            let t = t.to_lowercase();
+            assert!(!t.contains("billing") && !t.contains("quota") && !t.contains("cost"), "{t}");
+        }
+    }
+
+    #[test]
     fn compact_only_when_the_card_would_not_fit() {
         assert!(!needs_compact(690.0, 1.75, 1700)); // the dev machine: fits
         assert!(needs_compact(690.0, 1.25, 700)); // 1366x768 at 125%: too tall

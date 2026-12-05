@@ -23,6 +23,19 @@ pub const TOKEN_URLS: [&str; 2] =
 const MIN_GAP: f64 = 20.0;
 /// How often to look for a sign-in while there's none (a local file read, no request).
 const SIGNIN_RECHECK: f64 = 10.0;
+/// How long a rejected sign-in is held (not sent again) before one retry.
+const HOLD_SECS: f64 = 1800.0;
+
+/// Identifies a sign-in by its tokens, so a held one is recognised and a replaced one
+/// isn't. A hash kept in memory only; the tokens themselves aren't stored.
+fn creds_key(oauth: &serde_json::Map<String, Value>) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    for k in ["accessToken", "refreshToken"] {
+        oauth.get(k).and_then(Value::as_str).unwrap_or_default().hash(&mut h);
+    }
+    h.finish()
+}
 
 /// The credentials file's modified time, to notice Claude Code renewing or replacing it.
 fn creds_mtime() -> Option<std::time::SystemTime> {
@@ -188,6 +201,10 @@ pub struct LimitsFetcher {
     /// Consecutive connection failures (for the quick offline retry).
     fails: AtomicU32,
     last_poll: AtomicU64,
+    /// A sign-in Anthropic rejected (usage 401 and renewal refused): a hash of its tokens
+    /// (memory only) and until when not to send it again. Cleared when Claude Code
+    /// replaces it, on Check again / Refresh now, or after HOLD_SECS (then retried once).
+    held: Mutex<Option<(u64, f64)>>,
     t0: f64,
     /// Called after each poll (posts a message to the UI thread).
     pub on_update: Mutex<Option<Box<dyn Fn() + Send>>>,
@@ -209,7 +226,7 @@ impl LimitsFetcher {
             store, history, demo, state: Mutex::new(snap), wake: (Mutex::new(false), Condvar::new()),
             heartbeat: AtomicU64::new(now().to_bits()), stopped: AtomicBool::new(false),
             backoff: AtomicU64::new(0), fails: AtomicU32::new(0), last_poll: AtomicU64::new(0f64.to_bits()),
-            t0: now(), on_update: Mutex::new(None),
+            held: Mutex::new(None), t0: now(), on_update: Mutex::new(None),
         }
     }
 
@@ -221,6 +238,15 @@ impl LimitsFetcher {
         let (m, c) = &self.wake;
         *m.lock().unwrap() = true;
         c.notify_all();
+    }
+
+    /// Refresh asked for by the user (Check again, Refresh now): unlike a wake or a reset,
+    /// it also tries a sign-in that was rejected, in case that was a server hiccup.
+    pub fn refresh_by_user(&self) {
+        if self.held.lock().unwrap().take().is_some() {
+            logf!("trying the rejected sign-in again (asked for)");
+        }
+        self.refresh_now();
     }
 
     pub fn set_heartbeat(&self, t: f64) {
@@ -358,6 +384,7 @@ impl LimitsFetcher {
 
     pub fn poll_once(&self) {
         if self.demo {
+            self.last_poll.store(now().to_bits(), Ordering::Relaxed);
             if std::env::var_os("CUW_DEMO_OFFLINE").is_some() && now() - self.t0 > 25.0 {
                 self.set_status("error", "Offline"); // demo-only: simulate losing the network
                 return;
@@ -391,6 +418,22 @@ impl LimitsFetcher {
             self.set_status(if setup { "setup" } else { "signin" }, "");
             return;
         };
+        // Don't send a sign-in Anthropic already rejected (nor try renewing it again).
+        let key = creds_key(&oauth);
+        {
+            let mut held = self.held.lock().unwrap();
+            match *held {
+                Some((k, until)) if k == key && now() < until => return, // still "expired"; nothing sent
+                Some((k, _)) => {
+                    *held = None;
+                    logf!("{}", if k == key { "trying the rejected sign-in again (30 min passed)" } else { "the sign-in changed; trying it" });
+                }
+                None => {}
+            }
+        }
+        // A request goes out now: early refreshes keep MIN_GAP from this one. (Checks that
+        // only read the local file don't count, so a new sign-in isn't kept waiting.)
+        self.last_poll.store(now().to_bits(), Ordering::Relaxed);
         let plan = oauth.get("subscriptionType").and_then(Value::as_str).filter(|s| !s.is_empty()).map(|s| {
             let mut c = s.chars();
             c.next().map(|f| f.to_uppercase().chain(c.flat_map(char::to_lowercase)).collect::<String>()).unwrap_or_default()
@@ -444,6 +487,11 @@ impl LimitsFetcher {
                 logf!("WARNING usage HTTP {code}");
                 let (status, error) = http_status(code);
                 self.set_status(status, &error);
+                if status == "expired" {
+                    // `oauth` is the sign-in last sent (or whose renewal was refused).
+                    *self.held.lock().unwrap() = Some((creds_key(&oauth), now() + HOLD_SECS));
+                    logf!("holding the rejected sign-in until Claude Code replaces it, Check again, or 30 min");
+                }
                 if code == 429 {
                     let b = self.backoff.load(Ordering::Relaxed);
                     self.backoff.store(next_backoff(b), Ordering::Relaxed);
@@ -487,7 +535,6 @@ impl LimitsFetcher {
     pub fn run(self: Arc<Self>) {
         loop {
             self.set_heartbeat(now());
-            self.last_poll.store(now().to_bits(), Ordering::Relaxed);
             self.poll_once();
             self.set_heartbeat(now());
             if let Some(cb) = self.on_update.lock().unwrap().as_ref() {
@@ -541,6 +588,22 @@ mod tests {
 
     fn fetcher() -> LimitsFetcher {
         LimitsFetcher::new(Arc::new(Store::for_tests()), Arc::new(History::new(vec![], false)), true)
+    }
+
+    #[test]
+    fn a_replaced_sign_in_is_not_held() {
+        let o = |at: &str, rt: &str| match json!({"accessToken": at, "refreshToken": rt, "expiresAt": 1}) {
+            Value::Object(m) => m,
+            _ => unreachable!(),
+        };
+        assert_eq!(creds_key(&o("a", "r")), creds_key(&o("a", "r")));
+        assert_ne!(creds_key(&o("a", "r")), creds_key(&o("b", "r"))); // Claude Code renewed the access token
+        assert_ne!(creds_key(&o("a", "r")), creds_key(&o("a", "s"))); // ...or the refresh token
+        // Check again clears a hold
+        let f = fetcher();
+        *f.held.lock().unwrap() = Some((1, now() + HOLD_SECS));
+        f.refresh_by_user();
+        assert!(f.held.lock().unwrap().is_none());
     }
 
     #[test]

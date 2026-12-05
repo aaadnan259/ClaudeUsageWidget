@@ -89,8 +89,8 @@ Clicking it opens a **card** with:
   - a "now" dot with a pulsing halo
   - a dashed projection to where 100% is reached, or to the window's end
   - start, now and end time labels, with collision avoidance
-- **Claude Code activity**: three stat tiles with explicit units. "tokens today" (plus N responses), "tokens, 7 days", and "tokens/min" (plus active sessions or idle).
-  A hover tooltip explains what's counted: input + output + cache-write tokens, no cache reads, no claude.ai chats; responses include tool steps; tokens/min is the 10-minute average.
+- **Claude Code activity**, headed "Claude Code on this PC" with the line "Local estimate · claude.ai and other devices not included": three stat tiles with explicit units. "tokens today" (plus N responses), "tokens, 7 days", and "tokens/min" (plus active sessions or idle).
+  A hover tooltip explains what's counted: input + output + cache-write tokens, no cache reads, no claude.ai chats; responses include tool steps; tokens/min is the 10-minute average. It also says these aren't Anthropic's figures and that the limits above cover the whole account.
 - **Heatmap**: 7 days × 24 hours of Claude Code tokens, with a hover tooltip ("Tue Nov 18 3 PM · 45k tokens").
   - A header shows the week ("Last 7 days" or "Nov 13 – Nov 19") and its token total, with ‹ › buttons to page back up to **3 earlier 7-day blocks** (4 weeks in all).
   - ‹ is disabled past the oldest week that has any data; Claude Code deletes transcripts after ~30 days by default, so there's nothing older to show.
@@ -307,8 +307,9 @@ flowchart LR
 - **Status values** shown in the UI:
   - `loading`
   - `ok`
+  - `setup` (no token and no Claude Code folder)
   - `signin` (no token)
-  - `expired` (401/403 after a refresh attempt)
+  - `expired` (401/403 after a refresh attempt). The rejected sign-in is then held: not sent, nor renewed, again until Claude Code replaces it, Check again / Refresh now, or 30 min.
   - `error` (HTTP 429 → "Rate-limited, retrying"; network → "Offline"; no known windows → "Unexpected response"; other → "HTTP n"; also "Starting" (shown as "Connecting") or "Reconnecting" while showing cached values)
 - **Rate limits**: polling every 60 s plus several quick restarts did trigger 429s. That's why the default is 120 s and there's exponential backoff.
   **Don't restart the app in a tight loop while testing against the real API.** Use `--demo`.
@@ -544,6 +545,7 @@ What's left: about 72 MB is Python plus .NET/WinForms, about 37 MB the WebView2 
 23. Tests use `App.__new__` with fake limits, tray and store (`tests/test_refinement.py`). Keep `build_model` and `check_alerts` free of window/Win32 calls apart from `W.autostart_enabled()`, which is read-only.
 24. **`CUW_USAGE_URL` / `CUW_TOKEN_URL` only accept loopback URLs** (`http(s)://127.0.0.1`, `localhost` or `[::1]`, with no user info). Anything else is ignored with a log warning that doesn't include the value. The sign-in token is sent to these URLs, so don't loosen `is_loopback_url` (`rust/src/data/fetch.rs`) to make a test easier.
 25. **curl is called with `-q` first** (ignore any `.curlrc`), `--proto =https,http`, and never `-L`. A `.curlrc` could otherwise add redirects or a proxy, and a followed redirect could forward the token.
+26. **A rejected sign-in is held** (`LimitsFetcher.held`). Refreshes the user asks for go through `refresh_by_user()`, which also clears the hold; automatic ones (wake, reset, settings) use `refresh_now()` and must not, or a dead sign-in is re-sent after every wake.
 
 ---
 
@@ -788,3 +790,10 @@ Details and test notes: [MACOS.md](MACOS.md) ("v1.0 hardening (Mac)").
 - **README:** "Before you start" rewritten for non-technical readers (what a terminal is, both platforms, the desktop-app note up front, numbers appear within seconds). New "What the numbers mean": session and weekly are the whole account; Claude Code activity is this computer only and an estimate. Plainer expired and offline rows.
 - **License:** MIT (owner's decision).
 - **Dependabot:** `.github/dependabot.yml`, monthly grouped PRs for GitHub Actions and the Rust crates. CodeQL and code signing deferred (see `docs/V1_AUDIT.md` S8/S9).
+- **First Dependabot updates (#8, #9):** GitHub Actions versions, and the `windows` crates 0.62 → 0.101. 0.101 renamed `Vector2`'s fields to `x`/`y` (one line in `ui/gfx.rs`).
+
+### Usage labels and the held sign-in, Windows (2026-12-04, branch `v1-labels`)
+- **Account vs this PC:** the activity section is headed "Claude Code on this PC", with a line under it: "Local estimate · claude.ai and other devices not included". The tiles' tooltip adds that these aren't Anthropic's figures and that the limits above cover the whole account (claude.ai, the apps, Claude Code anywhere), which is why they can rise while this PC's activity doesn't. Unit test `activity_is_labelled_as_this_pc_not_the_account`.
+- **Held sign-in (as on the Mac):** after a usage 401 whose renewal is refused, the fetcher keeps a hash of that sign-in's tokens (memory only) and doesn't send it, or try renewing it, again until the credentials change, the user clicks Check again / Refresh now (`refresh_by_user`), or 30 min pass (then one retry). Before, every regular poll re-sent it and re-tried renewal. A wake from sleep or a window reset still calls `refresh_now`, which doesn't clear the hold.
+- **The 20 s gap counts requests only:** `last_poll` is now set when a request is about to go out, not on every loop. Checks that only read the local file (signed out, held) no longer delay the next request, so a renewed sign-in is picked up in ~2 s instead of up to 20 s.
+- **Tests:** `expired_signin_test.py` runs with a 30 s interval: 8/8 (nothing sent over two regular polls while held, Check again sends one retry, held again after it, renewed file noticed in 2.3 s, tokens never logged). `first_run_test.py` 6/6, `mock_network_test.py` 12/12, `cargo test` 47 passed.

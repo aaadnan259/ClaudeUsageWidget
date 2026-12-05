@@ -54,7 +54,7 @@ If you use Claude Pro or Max, your usage is limited per **5-hour session** and p
 | **Colour that means something** | Teal while you're fine, amber from 75%, red from 90%. |
 | **Pace forecast** | "At this pace, limit in ~1h 30m", worked out from your last 30 minutes. |
 | **Honest when it's out of date** | If it can't reach Anthropic (offline, signed out), the numbers turn grey with an amber dot instead of pretending to be current. |
-| **Claude Code activity** | Tokens today, over 7 days, per minute right now, and a heatmap of when you work. |
+| **Claude Code activity** | This computer's Claude Code only, as an estimate: tokens today, over 7 days, per minute right now, and a heatmap of when you work. |
 | **Alerts** *(Windows)* | Optional notifications at 75% and 90%, on reset, and when you're on pace to hit the limit. |
 
 <p align="center">

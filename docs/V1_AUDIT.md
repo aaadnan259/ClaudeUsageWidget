@@ -4,7 +4,8 @@
 
 - **Baseline:** `main` = `cf957bd` (2026-12-04), which merges PR #4 (Windows hardening plus the Mac commit `57b81ff`; PR #5 closed as merged).
 - **CI on `cf957bd`:** Windows run #7 and macOS run #18 passed (build, tests, artifact). Release jobs were skipped because there's no tag; they have never run.
-- **Readiness:** **NOT READY.** Onboarding, real-world testing on both platforms, docs and the final report are still open.
+- **Since then on `main`:** #6 (Windows first-run screens), #7 (README, license, Dependabot), #10 (Mac first-run screens), #11 (docs), #8 and #9 (Dependabot: Actions, `windows` 0.101).
+- **Readiness:** **NOT READY.** Usage labels on the Mac, real-world testing on both platforms, docs and screenshots, and the final report are still open.
 
 Status key:
 - **DONE**: implemented and tested as stated.
@@ -34,8 +35,8 @@ Status key:
 | A1 | An unrecognised API response must never show 0% | DONE (already correct) | Keeps the last values and marks them stale, on both platforms |
 | A2 | `utilization` not clamped | N/A | JSON can't carry NaN; all drawing clamps to 0–100; over 100 is shown as sent |
 | A3 | Activity lines with no ids collapsed into one event | DONE | Keyed by content (Windows: in-memory hash; Mac: SHA-256). Tests on both. |
-| A4 | Account plan % vs this device's Claude Code activity | OPEN | Phase 4, see §2-B |
-| O1 | Guided first run | OPEN | Phase 3, see §2-A |
+| A4 | Account plan % vs this device's Claude Code activity | Windows DONE (branch `v1-labels`); Mac OPEN | Phase 4, see §2-B |
+| O1 | Guided first run | DONE in code on both (#6, #10); NEEDS TESTING on the Mac and with a non-technical user | Phase 3, see §2-A |
 | T1 | Rust tests | DONE | `cargo test`: 43 passed, 1 ignored. Mock network test on the release build: 12/12. |
 | T2 | Swift tests | DONE | `swift test`: 45 passed (Intel Mac, and in CI) |
 | T3 | Windows CI hadn't run since `c293676` | DONE | passed on `cf957bd` |
@@ -46,7 +47,7 @@ Status key:
 Tick items only with evidence (a test name, CI run, or a dated manual check with the machine named).
 
 ### A. First-run onboarding (Phase 3)
-Windows is done on branch `v1-onboarding`; see ARCHITECTURE "First-run screens, Windows". The Mac is pending (brief to the Mac session).
+Merged: Windows in #6, the Mac in #10 (see ARCHITECTURE "First-run screens, Windows" and MACOS.md). What's left is testing on real machines.
 - [x] Windows: "Claude Code not set up" (no Claude Code folder) detected separately from "not signed in". Evidence: `first_run_test.py`.
 - [x] Windows: distinct screens for not set up, not signed in, sign-in expired, offline/error. Evidence: unit test `first_run_screens`, demo screenshots.
 - [x] Mac (branch `v1-onboarding-mac`): the same screens, plus Keychain denied. Evidence: `FirstRunTests`, `--snapshot` PNGs, live setup/signin/expired with fake data (Intel Mac, 2026-12-04). Denied: unit test and snapshot only.
@@ -58,14 +59,15 @@ Windows is done on branch `v1-onboarding`; see ARCHITECTURE "First-run screens, 
 - [x] Windows: a new sign-in is noticed within ~10 s with no network (the file is re-read). An expired sign-in is retried when the credentials file changes. Evidence: `first_run_test.py` (3.3 s), `expired_signin_test.py` (4.5 s).
 - [ ] Mac: notice a new sign-in from the Keychain item (and the file) without repeated Keychain prompts. File: tested live (2 to 11 s, nothing sent before). Keychain: NEEDS TESTING (built: secrets are re-read only when an item's modification date changes).
 - [x] Windows: a refused renewal now shows "Sign-in expired", not "HTTP 400".
-- [ ] Windows refinement (optional): while `expired`, the regular poll still re-sends the rejected token and tries renewal once per interval (2 min by default). The Mac holds the rejected token until the sign-in changes. Decide whether Windows should hold too.
+- [x] Windows holds a rejected sign-in, as the Mac does (branch `v1-labels`): nothing is sent or renewed until the credentials change, Check again / Refresh now, or 30 min. Evidence: `expired_signin_test.py` 8/8 with a 30 s interval (0 requests over two polls while held; Check again sends one retry).
 - [ ] First-run journey tested by a non-technical user, on both platforms.
 
 ### B. Usage labels (Phase 4)
-- [ ] Review the real labels in both cards.
-- [ ] Separate account-wide usage (plan %, every device and claude.ai) from this device's Claude Code activity.
-- [ ] Say that claude.ai chats count toward the plan % but not toward local activity.
-- [ ] Never imply local token counts equal Anthropic's billing or quota.
+Windows on branch `v1-labels`; the Mac to follow with the same wording (brief to the Mac session).
+- [x] Review the real labels in both cards. Windows reviewed (demo card screenshot); the limits keep their labels, and the activity section was the ambiguous part. Mac: OPEN.
+- [x] Windows: separate account-wide usage from this device's activity. The section is headed "Claude Code on this PC", with "Local estimate · claude.ai and other devices not included" under it. Mac: OPEN.
+- [x] Windows: say that claude.ai chats count toward the plan % but not toward local activity (the line under the heading, and the tiles' tooltip). The README's "What the numbers mean" already says it for both. Mac: OPEN.
+- [x] Windows: never imply local token counts equal Anthropic's figures. The tooltip says "These are not Anthropic's figures"; a unit test keeps "billing", "quota" and "cost" out of these labels. Mac: OPEN.
 
 ### C. macOS verification
 - [ ] Apple Silicon (physical)
