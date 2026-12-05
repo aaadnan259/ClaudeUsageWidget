@@ -248,6 +248,9 @@ shared/fixtures/parity_cases.json
 .github/RELEASE_NOTES.md       draft release text (both workflows)
 ```
 
+## Change history
+- **2026-12-04, usage labels (v1.0 Phase 4):** the activity section is headed "Claude Code on this Mac" with "Local estimate · claude.ai and other devices not included" under it (the card is 16.6 pt taller), and the tiles' tooltip says these are not Anthropic's figures while the limits cover the whole account. The words are in `UsageCore/ActivityLabels.swift` and match `rust/src/ui/card_extra.rs`. Checked: `ActivityLabelsTests` and `--snapshot` in light and dark. Not checked in the real menu bar popover.
+
 ## Roadmap
 1. **Assessment and proof** — done in code; the proof is `--diagnose` (needs a Mac run).
 2. **Core data layer** — done in code: `UsageCore`, sign-in, client, polling, persistence, tests.

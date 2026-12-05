@@ -35,7 +35,7 @@ Status key:
 | A1 | An unrecognised API response must never show 0% | DONE (already correct) | Keeps the last values and marks them stale, on both platforms |
 | A2 | `utilization` not clamped | N/A | JSON can't carry NaN; all drawing clamps to 0–100; over 100 is shown as sent |
 | A3 | Activity lines with no ids collapsed into one event | DONE | Keyed by content (Windows: in-memory hash; Mac: SHA-256). Tests on both. |
-| A4 | Account plan % vs this device's Claude Code activity | Windows DONE (branch `v1-labels`); Mac OPEN | Phase 4, see §2-B |
+| A4 | Account plan % vs this device's Claude Code activity | DONE on both (Windows: PR #13; Mac: branch `v1-labels-mac`) | Phase 4, see §2-B |
 | O1 | Guided first run | DONE in code on both (#6, #10), and tested on a real Mac (#12); still to test: the Mac "not set up" screen, and a first run by a non-technical user | Phase 3, see §2-A |
 | T1 | Rust tests | DONE | `cargo test`: 43 passed, 1 ignored. Mock network test on the release build: 12/12. |
 | T2 | Swift tests | DONE | `swift test`: 45 passed (Intel Mac, and in CI) |
@@ -64,10 +64,10 @@ Merged: Windows in #6, the Mac in #10 (see ARCHITECTURE "First-run screens, Wind
 
 ### B. Usage labels (Phase 4)
 Windows on branch `v1-labels`; the Mac to follow with the same wording (brief to the Mac session).
-- [x] Review the real labels in both cards. Windows reviewed (demo card screenshot); the limits keep their labels, and the activity section was the ambiguous part. Mac: OPEN.
-- [x] Windows: separate account-wide usage from this device's activity. The section is headed "Claude Code on this PC", with "Local estimate · claude.ai and other devices not included" under it. Mac: OPEN.
-- [x] Windows: say that claude.ai chats count toward the plan % but not toward local activity (the line under the heading, and the tiles' tooltip). The README's "What the numbers mean" already says it for both. Mac: OPEN.
-- [x] Windows: never imply local token counts equal Anthropic's figures. The tooltip says "These are not Anthropic's figures"; a unit test keeps "billing", "quota" and "cost" out of these labels. Mac: OPEN.
+- [x] Review the real labels in both cards. Windows reviewed (demo card screenshot); the limits keep their labels, and the activity section was the ambiguous part. Mac (branch `v1-labels-mac`): same change, reviewed in `--snapshot` PNGs, light and dark.
+- [x] Windows: separate account-wide usage from this device's activity. The section is headed "Claude Code on this PC", with "Local estimate · claude.ai and other devices not included" under it. Mac: done, headed "Claude Code on this Mac" with the same line (fits on one line, 298 of 320 pt, in the snapshots).
+- [x] Windows: say that claude.ai chats count toward the plan % but not toward local activity (the line under the heading, and the tiles' tooltip). The README's "What the numbers mean" already says it for both. Mac: done, same line and tooltip.
+- [x] Windows: never imply local token counts equal Anthropic's figures. The tooltip says "These are not Anthropic's figures"; a unit test keeps "billing", "quota" and "cost" out of these labels. Mac: done, same tooltip wording and `ActivityLabelsTests`.
 
 ### C. macOS verification
 - [ ] Apple Silicon (physical)

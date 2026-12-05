@@ -1,12 +1,6 @@
 import SwiftUI
 import UsageCore
 
-private let statsHelp = """
-Claude Code only, from local logs: input + output + cache-write tokens (cache reads excluded). \
-Responses = model responses, including tool steps. Tokens/min = average over the last 10 minutes. \
-claude.ai chats are not included here, but do count toward your plan limits above.
-"""
-
 /// The heatmap tooltip's text and where the pointer is, handed up to the card so the
 /// tooltip can sit anywhere on it.
 struct HeatTipContent: Equatable {
@@ -62,8 +56,10 @@ struct ActivitySection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Rectangle().fill(t.line).frame(height: 1).padding(.top, 16)
-            Text("CLAUDE CODE ACTIVITY").font(.card(11, .semibold)).foregroundStyle(t.faint)
-                .frame(height: 15).padding(.top, 16).padding(.bottom, 10)
+            Text(ActivityLabels.heading).font(.card(11, .semibold)).foregroundStyle(t.faint)
+                .frame(height: 15).padding(.top, 16)
+            Text(ActivityLabels.note).font(.card(11)).foregroundStyle(t.faint).lineLimit(1)
+                .frame(height: 14.6).padding(.top, 2).padding(.bottom, 10)
             if let s = stats, !s.weeks.isEmpty {
                 tiles(s)
                 let i = min(week, s.weeks.count - 1)
@@ -86,7 +82,7 @@ struct ActivitySection: View {
             tile(Fmt.tokens(s.week), "tokens, 7 days", "")
             tile(Fmt.tokens(s.burn), "tokens/min", sessions)
         }
-        .help(statsHelp)
+        .help(ActivityLabels.tip)
     }
 
     private func tile(_ value: String, _ name: String, _ second: String) -> some View {
