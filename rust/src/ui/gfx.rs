@@ -397,7 +397,7 @@ pub struct Canvas<'a> {
 }
 
 pub fn pt(x: f32, y: f32) -> Vector2 {
-    Vector2 { X: x, Y: y }
+    Vector2 { x, y }
 }
 
 impl<'a> Canvas<'a> {
