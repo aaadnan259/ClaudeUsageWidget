@@ -1,0 +1,25 @@
+# Monthly update PRs for the CI actions and the Rust crates. Nothing merges by itself:
+# each PR runs CI and waits for review. The Mac app and the Python fallback have no
+# package-manager dependencies to watch (Swift: none; Python: pinned requirements.txt,
+# fallback only).
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "CI"
+
+  - package-ecosystem: "cargo"
+    directory: "/rust"
+    schedule:
+      interval: "monthly"
+    groups:
+      crates:
+        patterns: ["*"]
+    commit-message:
+      prefix: "Rust"
