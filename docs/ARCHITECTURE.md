@@ -333,7 +333,7 @@ flowchart LR
   - If a file shrinks, it's re-read from the start.
   - Files untouched for more than `KEEP_DAYS` (29) days are skipped, and older events are dropped from memory.
 - Only lines containing `"usage"` are parsed.
-  - Event key: `(message.id, requestId)`, which de-duplicates streamed repeats.
+  - Event key: `(message.id, requestId)`, which de-duplicates streamed repeats. A line with neither id is keyed by a hash of its content, so an exact repeat counts once but different lines don't merge into one event.
   - Tokens counted: `input + output + cache_creation`. **Cache reads are excluded**, otherwise they'd swamp everything.
 - Stats:
   - today's tokens and replies, since local midnight
@@ -542,6 +542,8 @@ What's left: about 72 MB is Python plus .NET/WinForms, about 37 MB the WebView2 
 21. **The ETA is measured from the last sample, not from now.** Use `eta − (now − updated)` for anything shown to the user, and start the projection at `last_x`.
 22. **Don't trigger a refresh on every tick.** Anything that calls `refresh_now()` from `loop` or `check_alerts` must be limited (see `reset_refreshed`).
 23. Tests use `App.__new__` with fake limits, tray and store (`tests/test_refinement.py`). Keep `build_model` and `check_alerts` free of window/Win32 calls apart from `W.autostart_enabled()`, which is read-only.
+24. **`CUW_USAGE_URL` / `CUW_TOKEN_URL` only accept loopback URLs** (`http(s)://127.0.0.1`, `localhost` or `[::1]`, with no user info). Anything else is ignored with a log warning that doesn't include the value. The sign-in token is sent to these URLs, so don't loosen `is_loopback_url` (`rust/src/data/fetch.rs`) to make a test easier.
+25. **curl is called with `-q` first** (ignore any `.curlrc`), `--proto =https,http`, and never `-L`. A `.curlrc` could otherwise add redirects or a proxy, and a followed redirect could forward the token.
 
 ---
 
@@ -755,3 +757,11 @@ The user chose a fully native rewrite: Direct2D + DirectComposition, real Window
 - **Sign-in is read-only on the Mac:** the Keychain item `Claude Code-credentials` (via `/usr/bin/security`), then `~/.claude/.credentials.json`. Unlike Windows, it never renews the token.
 - **CI added:** `.github/workflows/windows.yml` (tests + exe) and `macos.yml` (tests + unsigned DMG). Both attach to the GitHub Release on a `v*` tag. The Windows app itself is unchanged.
 - **Intel Mac test fixes:** the theme is now applied to the popover/Settings window itself (`.preferredColorScheme` didn't reach the MenuBarExtra window); the log records Refresh, an expired or held sign-in, and the 401 hold; `--diagnose` names the `CUW_CREDS_PATH` override; the "no access token" message says to run `claude` → `/login`. After the retest: a Refresh click during a request no longer sends a second one 20 s later, and early refreshes are logged.
+
+### v1.0 hardening, Windows part (2026-12-04, branch `v1-hardening`)
+- **Test URL overrides restricted:** `CUW_USAGE_URL` and `CUW_TOKEN_URL` are honoured only for loopback addresses (gotcha 24). Before, release builds sent the token to any URL these variables named. Unit-tested; the mock network test (loopback) passes 12/12.
+- **curl hardened:** `-q` and `--proto =https,http` (gotcha 25).
+- **Activity undercount fixed:** lines with neither `message.id` nor `requestId` no longer collapse into one event (§ on the log scanner). Unit-tested.
+- **CI:** `actions/checkout`, `upload-artifact` and `download-artifact` are pinned by commit SHA.
+- **README:** the privacy section lists every host: `api.anthropic.com`, plus `console.anthropic.com` / `platform.claude.com` for sign-in renewal on Windows.
+- **Mac counterparts** (loopback-only `CUW_USAGE_URL`, refusing redirects, the same activity fix, the `CLAUDE_CONFIG_DIR` Keychain name) are done in the Mac session.
