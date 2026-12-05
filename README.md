@@ -88,7 +88,7 @@ The widget has no login of its own and never asks for your password. It borrows 
 3. **Type `claude` and press Enter.**
 4. **If it asks you to log in, type `/login` and press Enter.** Your browser opens. Sign in to your Claude account there and allow access. Then type `/exit`, and you can close the terminal.
 
-That's all. If the widget is already running, your numbers appear within seconds, with no restart needed. On Windows, until you've done this, the widget's card shows these steps with **Check again** and **Setup guide** buttons.
+That's all. If the widget is already running, your numbers appear within seconds, with no restart needed. Until you've done this, the widget's card shows these steps with **Check again** and **Setup guide** buttons.
 
 ---
 
@@ -272,8 +272,9 @@ These are the last numbers the widget knew, kept visible but marked as out of da
 | **Offline** / **Can't reach Anthropic** | Check that your internet works. Otherwise nothing: it retries after 10, 20, 40 and 80 seconds, and recovers on its own. |
 | **Sign-in expired** | Open a terminal and run `claude`. Claude Code renews its sign-in, and the widget picks it up by itself. If Claude Code asks you to log in, type `/login`. |
 | **Rate-limited, retrying** | Nothing. Anthropic asked it to slow down; it backs off and tries again. |
-| **No sign-in found** / **Not signed in** | Do [Before you start](#before-you-start). On Windows the card shows the steps, and your numbers appear within seconds of `/login`. |
-| **Claude Code not set up** (Windows) | Claude Code isn't installed yet (there's no Claude Code folder). Do [Before you start](#before-you-start). |
+| **No sign-in found** / **Not signed in** | Do [Before you start](#before-you-start). The card shows the steps, and your numbers appear within seconds of `/login`. |
+| **Claude Code not set up** | Claude Code isn't installed yet (there's no Claude Code folder). Do [Before you start](#before-you-start). |
+| **Keychain access was denied** (macOS) | You chose Deny when macOS asked. Click **Check again** in the card, then choose **Always Allow**. |
 </details>
 
 <details>
@@ -353,7 +354,7 @@ cargo test
 .\target\release\ClaudeUsageWidget.exe --demo      # fake numbers; never writes settings
 ```
 
-Demo switches (environment variables): `CUW_DEMO_OFFLINE=1` goes stale after 25 s, `CUW_DEMO_STILL=1` holds the values steady, `CUW_DEMO_SCENARIO=warn|crit|pending` shows 80%, 93% or "reset · updating", and `setup|signin|expired` shows the first-run screens (Windows).
+Demo switches (environment variables): `CUW_DEMO_OFFLINE=1` goes stale after 25 s, `CUW_DEMO_STILL=1` holds the values steady, `CUW_DEMO_SCENARIO=warn|crit|pending` shows 80%, 93% or "reset · updating", and `setup|signin|expired` shows the first-run screens (`denied` too on macOS).
 
 Network tests against a local stand-in for Anthropic's server, with a fake sign-in (quit the installed widget first):
 
