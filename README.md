@@ -297,10 +297,11 @@ That's SmartScreen, because the app isn't code-signed. Click **More info → Run
   - `api.anthropic.com`: asks for your usage numbers (both platforms).
   - `console.anthropic.com`, then `platform.claude.com` if that fails: **Windows only**, to renew the sign-in when it has expired, the same way Claude Code does it. The Mac app never renews it.
 
-  There's no analytics, tracking or other server. The Windows app never follows a redirect, so the sign-in can't be passed on to another server.
+  There's no analytics, tracking or other server. Neither app follows a redirect, so the sign-in can't be passed on to another server.
 - **Your token** is never written to the log, shown on screen, or put on a command line.
 - **Your password** is never asked for. The widget has no login of its own.
 - **On macOS** the widget only *reads* Claude Code's sign-in from the Keychain and never changes it.
+- **Custom Claude Code folder:** if you set `CLAUDE_CONFIG_DIR`, both apps look for Claude Code's sign-in and activity there, as Claude Code does. On a Mac, an app opened from Finder doesn't see variables set in your shell profile.
 - **Claude Code activity** is read from Claude Code's local logs and never leaves your computer.
 
 > **Not an official Anthropic product.** The widget uses the same usage endpoint that Claude Code's `/usage` command uses. Anthropic doesn't document it, so a change on their side could break the widget until it's updated.

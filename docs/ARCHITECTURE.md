@@ -765,4 +765,11 @@ The user chose a fully native rewrite: Direct2D + DirectComposition, real Window
 - **CI:** `actions/checkout`, `upload-artifact` and `download-artifact` are pinned by commit SHA.
 - **README:** the privacy section lists every host: `api.anthropic.com`, plus `console.anthropic.com` / `platform.claude.com` for sign-in renewal on Windows.
 - **`CLAUDE_CONFIG_DIR` honoured:** when it's set, Claude Code keeps `.credentials.json` and `projects\` there, and the widget now looks there too (before, it always used `%USERPROFILE%\.claude`). Unit-tested (`claude_dir_from`). Not tried against a real custom-folder sign-in.
-- **Mac counterparts** (loopback-only `CUW_USAGE_URL`, refusing redirects, the same activity fix, the `CLAUDE_CONFIG_DIR` Keychain name) are done in the Mac session.
+
+### v1.0 hardening, Mac part (2026-12-04, branch `v1-hardening-mac`, merged into `v1-hardening`)
+Details and test notes: [MACOS.md](MACOS.md) ("v1.0 hardening (Mac)").
+- **`CUW_USAGE_URL` loopback only:** `UsageAPI.isLoopbackURL` uses the same rules and test list as Rust `is_loopback_url`. The Mac tests three extra rejects (backslash, an unclosed `[`, an `@` with a combining mark), which are now in the Rust test too.
+- **Redirects refused:** `UsageAPI.makeSession` uses a delegate that answers every redirect with nil, so a 3xx is handled as an HTTP error. Covered by a loopback-server test.
+- **Activity fix:** lines with neither id are keyed by a SHA-256 of the raw line (Windows uses an in-memory hash; only counts must match, not keys).
+- **`CLAUDE_CONFIG_DIR` Keychain name:** with it set, Claude Code names the Keychain item `Claude Code-credentials-` + the first 8 hex digits of SHA-256(NFC(the value exactly as set)); a trailing slash counts. Confirmed with Claude Code 2.1.337. The Mac tries the suffixed name first, then the plain one. Reading a real sign-in from a suffixed item isn't tested yet.
+- **Tests:** `swift test` 45 passed on the Intel Mac; CI runs on the PR.
