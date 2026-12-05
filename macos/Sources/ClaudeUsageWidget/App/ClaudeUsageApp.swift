@@ -56,7 +56,9 @@ struct MenuBarLabel: View {
         let pct = five.flatMap { $0.pending ? nil : $0.pct }
         HStack(spacing: 4) {
             Image(nsImage: MenuBarIcon.image(pct: pct, level: five?.level ?? .ok, fresh: m.fresh.state))
-            if let five {
+            if m.rows.isEmpty, let action = menuBarCallToAction(m.status) {
+                Text(action) // signed out and nothing to show: say what to do
+            } else if let five {
                 if store.settings.menuBarShowsWeekly, let week {
                     Text("\(five.pctText) · \(week.pctText)").monospacedDigit()
                 } else {

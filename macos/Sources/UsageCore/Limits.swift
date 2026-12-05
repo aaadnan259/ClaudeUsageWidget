@@ -27,7 +27,8 @@ public func limitMeta(_ key: String) -> (title: String, sub: String, short: Stri
 }
 
 public enum FetchStatus: String, Sendable {
-    case loading, ok, error, signin, expired
+    /// `setup`: Claude Code was never set up here. `denied`: Keychain access refused (macOS).
+    case loading, ok, error, signin, expired, setup, denied
 }
 
 /// What the fetcher last knew.

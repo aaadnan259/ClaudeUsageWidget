@@ -71,16 +71,17 @@ swift run ClaudeUsageWidget --diagnose        # the real sign-in, one request
 bash scripts/build_app.sh 0.1.0 && bash scripts/make_dmg.sh 0.1.0
 open build/ClaudeUsageWidget.app
 ```
-Demo switches, as on Windows: `CUW_DEMO_OFFLINE=1` (goes stale after 25 s), `CUW_DEMO_STILL=1`, `CUW_DEMO_SCENARIO=warn|crit`.
+Demo switches, as on Windows: `CUW_DEMO_OFFLINE=1` (goes stale after 25 s), `CUW_DEMO_STILL=1`, `CUW_DEMO_SCENARIO=warn|crit` (80% / 93%) or `setup|signin|expired|denied` (the first-run screens).
 
 Test-only options and switches:
 
 | Option or variable | What it does |
 |---|---|
 | `--snapshot <folder>` | Renders the card with demo data to PNGs (rings, bars, settings; dark and light), then exits. Reads and sends nothing |
-| `--window` | Shows the live card in a floating window. Needs `--demo`, or both `CUW_CREDS_PATH` and `CUW_DATA_DIR` |
+| `--window` | Shows the live card in a floating window. Needs `--demo`, or `CUW_DATA_DIR` plus `CUW_CREDS_PATH` or `CUW_NO_KEYCHAIN` |
 | `CUW_WINDOW_VIEW=rings\|bars\|settings`, `CUW_WINDOW_THEME=dark\|light` | What `--window` shows |
 | `CUW_CREDS_PATH` | A test sign-in file; the Keychain is skipped. With an expired token in it, no request is sent |
+| `CUW_NO_KEYCHAIN` | Never touches the Keychain, so a test with a fake `CLAUDE_CONFIG_DIR` can't pick up the real sign-in |
 | `CUW_DATA_DIR` | A separate folder for settings, history, state and log |
 | `CUW_PROJECTS_DIR` | Reads Claude Code logs from another folder |
 | `CUW_USAGE_URL` | Sends the usage request to a mock server. Honoured only for `127.0.0.1`, `localhost` or `[::1]`; anything else is ignored and logged |
@@ -105,6 +106,30 @@ Deliberate differences:
 **Activity against real logs (same Mac, 14 transcripts, about 420 MB in the last 29 days; no requests sent):** tokens today, responses, 7 days, tokens/min and active sessions matched a separate recount exactly when compared at the same moment, and the open card redraws as the logs grow. The first scan took about 4 s of CPU. Memory was first too high with these logs: a 475 MB peak during the first scan and 106–135 MB resident. Fixed in the activity scanner (an autorelease pool per read chunk, decoding only the counted fields, no copy per line): peak physical footprint about 20 MB with the card closed and 30 MB open, steady footprint about 10 MB closed and 24 MB open. Resident size 60–64 MB closed, 30 MB in one open-card reading. Measure with `vmmap --summary <pid>`; keep the scanner from building objects for message content. CPU with those logs (before the memory fix): 0.4% closed and 0.6% open over 60 s with the logs mostly quiet; about 2.5–2.7% in an 11 s sample, closed and open, while a Claude Code session was writing to them (too short to rely on).
 
 **Real menu bar popover (Intel Mac, 2026-12-04, build `0101602`):** the user switched to bars, hovered the heatmap, refreshed from the footer, changed Light / Dark / Auto in Settings, and closed and reopened the card; everything worked. Screen captures confirmed the card, its neutral grey Dark background and live updating. The log showed refreshes at least 20 s apart; footprint 30 MB (peak 32 MB). Not exercised: heatmap paging (no older weeks), macOS 14, Apple Silicon.
+
+## First run and sign-in problems
+Shown when there are no numbers at all; with cached numbers the card keeps showing them, greyed, with the reason (as on Windows). Titles, wording and buttons are in `UsageCore/SignIn.swift` and match `empty_text` / `empty_buttons` in `rust/src/ui/card.rs`.
+
+| State | When | Menu bar | Buttons |
+|---|---|---|---|
+| Not set up | No sign-in and no Claude Code folder | Set up Claude Code | Check again, Setup guide |
+| Not signed in | The folder exists, no sign-in (including a Keychain item without a token) | Sign in to see limits | Check again, Setup guide |
+| Expired | Past its date, or rejected with 401 | Sign-in expired | Check again, Setup guide |
+| Keychain denied (Mac only) | The Keychain prompt was refused; held 30 minutes or until Check again | Allow Keychain access | Check again |
+| Error / offline | As before | — | Check again |
+
+**Quick pickup.** Not set up or not signed in: looks every 10 s. Expired: every 15 s. Nothing is sent until there is a sign-in that may be sent. Before reading a secret it compares a stamp of the sources (each Keychain item's modification date, read as attributes only, and the credentials file's time and size); unchanged means no read, so macOS isn't asked again. A rejected sign-in is remembered as a SHA-256 in memory and re-sent only if it changes, on Check again, or after 30 minutes. Requests stay at least 20 s apart (the existing single immediate retry after a 401, when the sign-in has just changed, is unchanged).
+
+**Tested (Intel Mac, 2026-12-04, branch `v1-onboarding-mac`)**
+- `swift test`: 53 tests, including the state choice, wording, buttons, menu bar text, the re-read gate and the shared `setup` freshness row.
+- `--snapshot`: all four screens in dark and light.
+- Live with fake data only (fake `CLAUDE_CONFIG_DIR`, `CUW_NO_KEYCHAIN`, loopback mock server): no folder → "Set up", no requests; folder created → "Sign in", no requests; fake sign-in file written → one request after 2 s; rejected → "Expired", not re-sent in 53 s; file replaced → picked up after 9.5 s; replaced 1 s after a rejection → sent 20.3 s after it; expired by date → no request, valid file picked up after 11 s. The fake values appeared in no log.
+
+**Not tested**
+- Clicking Check again and Setup guide.
+- Pickup from the Keychain (stamp and read): the live tests switched the Keychain off so the real sign-in couldn't be used.
+- The denied state with a real Keychain prompt (exit codes 51/128 are still assumed).
+- A first run by a non-technical person.
 
 ## v1.0 hardening (Mac)
 **Changed**

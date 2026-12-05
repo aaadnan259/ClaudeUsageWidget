@@ -35,6 +35,7 @@
       ["ok", "", 400, true, "stale", "Last updated 6m ago", "Not updated recently"],
       ["expired", "Sign-in expired", 30, true, "stale", "Last updated just now", "Sign-in expired"],
       ["signin", "", 30, true, "stale", "Last updated just now", "Not signed in"],
+      ["setup", "", 30, true, "stale", "Last updated just now", "Claude Code not set up"],
       ["error", "Starting", 30, true, "stale", "Last updated just now", "Connecting"],
       ["error", "Offline", null, true, "stale", "Not updated yet", "Offline"],
       ["ok", "", null, false, "none", "", ""]

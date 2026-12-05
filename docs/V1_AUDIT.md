@@ -49,14 +49,14 @@ Tick items only with evidence (a test name, CI run, or a dated manual check with
 Windows is done on branch `v1-onboarding`; see ARCHITECTURE "First-run screens, Windows". The Mac is pending (brief to the Mac session).
 - [x] Windows: "Claude Code not set up" (no Claude Code folder) detected separately from "not signed in". Evidence: `first_run_test.py`.
 - [x] Windows: distinct screens for not set up, not signed in, sign-in expired, offline/error. Evidence: unit test `first_run_screens`, demo screenshots.
-- [ ] Mac: the same screens, plus Keychain denied.
+- [x] Mac (branch `v1-onboarding-mac`): the same screens, plus Keychain denied. Evidence: `FirstRunTests`, `--snapshot` PNGs, live setup/signin/expired with fake data (Intel Mac, 2026-12-04). Denied: unit test and snapshot only.
 - [x] Windows: **Check again** and **Setup guide** actions.
-- [ ] Mac: Check again and Setup guide.
+- [ ] Mac: Check again and Setup guide. NEEDS TESTING: built, button lists unit-tested, not clicked in a running app.
 - [x] Windows setup path in the card and README; it says the Claude desktop app's sign-in isn't enough.
-- [ ] macOS setup path (Terminal; the Keychain prompt explained).
+- [ ] macOS setup path (Terminal; the Keychain prompt explained). Card screens say Terminal and the denied screen says to choose Always Allow; not walked through on a real first run.
 - [x] Never asks for passwords or tokens (unit test checks the wording). The text says the user runs `claude` / `/login` in a terminal; the app never opens one.
 - [x] Windows: a new sign-in is noticed within ~10 s with no network (the file is re-read). An expired sign-in is retried when the credentials file changes. Evidence: `first_run_test.py` (3.3 s), `expired_signin_test.py` (4.5 s).
-- [ ] Mac: notice a new sign-in from the Keychain item (and the file) without repeated Keychain prompts.
+- [ ] Mac: notice a new sign-in from the Keychain item (and the file) without repeated Keychain prompts. File: tested live (2 to 11 s, nothing sent before). Keychain: NEEDS TESTING (built: secrets are re-read only when an item's modification date changes).
 - [x] Windows: a refused renewal now shows "Sign-in expired", not "HTTP 400".
 - [ ] Windows refinement (optional): while `expired`, the regular poll still re-sends the rejected token and tries renewal once per interval (2 min by default). The Mac holds the rejected token until the sign-in changes. Decide whether Windows should hold too.
 - [ ] First-run journey tested by a non-technical user, on both platforms.
@@ -78,7 +78,7 @@ Windows is done on branch `v1-onboarding`; see ARCHITECTURE "First-run screens, 
 - [ ] Notifications / alerts (not built yet, MACOS.md: Phase 5)
 - [ ] Dark and light appearance
 - [ ] Refresh and recovery with a real account
-- Done so far: Intel Mac with a real account (theme, refresh throttle, card, CPU and memory fixes; see MACOS.md).
+- Done so far: Intel Mac with a real account (theme, refresh throttle, card, CPU and memory fixes; see MACOS.md). `cf957bd` DMG installed on the Intel Mac 2026-12-04: menu bar % shown, fetched every 2 minutes, no warnings in the log over 48 minutes, footprint 17 MB; opening the card and Refresh on that build still to be clicked.
 
 ### D. Windows verification
 - [ ] Clean install on a PC that never had the widget
