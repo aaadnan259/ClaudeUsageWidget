@@ -4,8 +4,9 @@
 
 - **Baseline:** `main` = `cf957bd` (2026-12-04), which merges PR #4 (Windows hardening plus the Mac commit `57b81ff`; PR #5 closed as merged).
 - **CI on `cf957bd`:** Windows run #7 and macOS run #18 passed (build, tests, artifact). Release jobs were skipped because there's no tag; they have never run.
-- **Since then on `main`:** #6 (Windows first-run screens), #7 (README, license, Dependabot), #10 (Mac first-run screens), #11 (docs), #12 (Mac first-run test), #8 and #9 (Dependabot: Actions, `windows` 0.101).
-- **Readiness:** **NOT READY.** Usage labels on the Mac, real-world testing on both platforms, docs and screenshots, and the final report are still open.
+- **Since then on `main`:** #6 (Windows first-run screens), #7 (README, license, Dependabot), #10 (Mac first-run screens), #11 (docs), #12 (Mac first-run test), #8 and #9 (Dependabot: Actions, `windows` 0.101), #13 and #14 (usage labels, Windows and Mac; Windows also holds a rejected sign-in).
+- **Readiness:** **NOT READY.** Phases 1–4 are done in code on both platforms. Real-world testing on both platforms (§2-A, C, D), docs, screenshots and the release check (Phase 5, §2-G) and the final report (Phase 6) are still open.
+- **Installed builds (2026-12-04):** Windows PC runs `main` at `63c80d4` (Phase 4 Windows). Intel Mac runs `f09edc6` (before the Mac labels).
 
 Status key:
 - **DONE**: implemented and tested as stated.
@@ -35,10 +36,10 @@ Status key:
 | A1 | An unrecognised API response must never show 0% | DONE (already correct) | Keeps the last values and marks them stale, on both platforms |
 | A2 | `utilization` not clamped | N/A | JSON can't carry NaN; all drawing clamps to 0–100; over 100 is shown as sent |
 | A3 | Activity lines with no ids collapsed into one event | DONE | Keyed by content (Windows: in-memory hash; Mac: SHA-256). Tests on both. |
-| A4 | Account plan % vs this device's Claude Code activity | DONE on both (Windows: PR #13; Mac: branch `v1-labels-mac`) | Phase 4, see §2-B |
+| A4 | Account plan % vs this device's Claude Code activity | DONE on both (Windows #13, Mac #14) | Phase 4, see §2-B |
 | O1 | Guided first run | DONE in code on both (#6, #10), and tested on a real Mac (#12); still to test: the Mac "not set up" screen, and a first run by a non-technical user | Phase 3, see §2-A |
-| T1 | Rust tests | DONE | `cargo test`: 43 passed, 1 ignored. Mock network test on the release build: 12/12. |
-| T2 | Swift tests | DONE | `swift test`: 45 passed (Intel Mac, and in CI) |
+| T1 | Rust tests | DONE | `cargo test`: 47 passed, 1 ignored (`63c80d4`). Release build: `mock_network_test.py` 12/12, `first_run_test.py` 6/6, `expired_signin_test.py` 8/8. Windows CI passed on #13. |
+| T2 | Swift tests | DONE | `swift test`: 54 passed (Intel Mac, and macOS CI on #14) |
 | T3 | Windows CI hadn't run since `c293676` | DONE | passed on `cf957bd` |
 | T4 | Regression tests for S1, S2, A3 | DONE | see S1, S2, A3 |
 
@@ -50,7 +51,7 @@ Tick items only with evidence (a test name, CI run, or a dated manual check with
 Merged: Windows in #6, the Mac in #10 (see ARCHITECTURE "First-run screens, Windows" and MACOS.md). What's left is testing on real machines.
 - [x] Windows: "Claude Code not set up" (no Claude Code folder) detected separately from "not signed in". Evidence: `first_run_test.py`.
 - [x] Windows: distinct screens for not set up, not signed in, sign-in expired, offline/error. Evidence: unit test `first_run_screens`, demo screenshots.
-- [x] Mac (branch `v1-onboarding-mac`): the same screens, plus Keychain denied. Evidence: `FirstRunTests`, `--snapshot` PNGs, live setup/signin/expired with fake data (Intel Mac, 2026-12-04). Denied: unit test and snapshot only.
+- [x] Mac (#10): the same screens, plus Keychain denied. Evidence: `FirstRunTests`, `--snapshot` PNGs, live setup/signin/expired with fake data (Intel Mac, 2026-12-04). Denied: unit test and snapshot only.
 - [x] Windows: **Check again** and **Setup guide** actions.
 - [x] Mac: Check again and Setup guide. Evidence: button list unit test; both clicked in the running app on the real account (Intel Mac, 2026-12-04): Check again logged a refresh with no error, Setup guide opened the README.
 - [x] Windows setup path in the card and README; it says the Claude desktop app's sign-in isn't enough.
@@ -59,12 +60,12 @@ Merged: Windows in #6, the Mac in #10 (see ARCHITECTURE "First-run screens, Wind
 - [x] Windows: a new sign-in is noticed within ~10 s with no network (the file is re-read). An expired sign-in is retried when the credentials file changes. Evidence: `first_run_test.py` (3.3 s), `expired_signin_test.py` (4.5 s).
 - [x] Mac: notice a new sign-in from the Keychain item (and the file) without repeated Keychain prompts. Evidence: file, fake data (2 to 11 s, nothing sent before); Keychain, real account (Intel Mac, 2026-12-04): item created 21:11:40, numbers fetched 21:11:44, no dialog. Not tested: a prompt answered "Allow" once.
 - [x] Windows: a refused renewal now shows "Sign-in expired", not "HTTP 400".
-- [x] Windows holds a rejected sign-in, as the Mac does (branch `v1-labels`): nothing is sent or renewed until the credentials change, Check again / Refresh now, or 30 min. Evidence: `expired_signin_test.py` 8/8 with a 30 s interval (0 requests over two polls while held; Check again sends one retry).
+- [x] Windows holds a rejected sign-in, as the Mac does (#13): nothing is sent or renewed until the credentials change, Check again / Refresh now, or 30 min. Evidence: `expired_signin_test.py` 8/8 with a 30 s interval (0 requests over two polls while held; Check again sends one retry).
 - [ ] First-run journey tested by a non-technical user, on both platforms.
 
 ### B. Usage labels (Phase 4)
-Windows on branch `v1-labels`; the Mac to follow with the same wording (brief to the Mac session).
-- [x] Review the real labels in both cards. Windows reviewed (demo card screenshot); the limits keep their labels, and the activity section was the ambiguous part. Mac (branch `v1-labels-mac`): same change, reviewed in `--snapshot` PNGs, light and dark.
+Done on both: Windows in #13, the Mac in #14, with the same words ("PC" / "Mac"; the tooltip was compared character for character). Not yet seen in the real Mac popover (height, tooltip on hover): needs the #14 build installed on the Mac.
+- [x] Review the real labels in both cards. Windows reviewed (demo card screenshot); the limits keep their labels, and the activity section was the ambiguous part. Mac (#14): same change, reviewed in `--snapshot` PNGs, light and dark.
 - [x] Windows: separate account-wide usage from this device's activity. The section is headed "Claude Code on this PC", with "Local estimate · claude.ai and other devices not included" under it. Mac: done, headed "Claude Code on this Mac" with the same line (fits on one line, 298 of 320 pt, in the snapshots).
 - [x] Windows: say that claude.ai chats count toward the plan % but not toward local activity (the line under the heading, and the tiles' tooltip). The README's "What the numbers mean" already says it for both. Mac: done, same line and tooltip.
 - [x] Windows: never imply local token counts equal Anthropic's figures. The tooltip says "These are not Anthropic's figures"; a unit test keeps "billing", "quota" and "cost" out of these labels. Mac: done, same tooltip wording and `ActivityLabelsTests`.
@@ -84,12 +85,12 @@ Windows on branch `v1-labels`; the Mac to follow with the same wording (brief to
 
 ### D. Windows verification
 - [ ] Clean install on a PC that never had the widget
-- [ ] Upgrade from an older version
+- [x] Upgrade from an older version. Evidence: owner's PC, 2026-12-04, `881c4ab` → `63c80d4` with `--install`: the running copy was replaced and restarted, `config.json` byte-identical afterwards (no BOM), first poll clean, no warnings.
 - [ ] Uninstall and cleanup
-- [ ] Start menu and desktop shortcuts
-- [ ] Start with Windows
-- [ ] Sign-in expiry and recovery
-- [ ] Network loss and recovery
+- [x] Start menu and desktop shortcuts: created by `--install` and pointing at `%LOCALAPPDATA%\Programs\ClaudeUsageWidget\ClaudeUsageWidget.exe` (owner's PC, 2026-12-04). Launching from them after a reboot not re-checked.
+- [ ] Start with Windows: the `Run` key is set to the installed exe (owner's PC, 2026-12-04); a start after sign-in not yet observed.
+- [ ] Sign-in expiry and recovery: mock-server journey only (`expired_signin_test.py` 8/8), not on a real account
+- [ ] Network loss and recovery: mock-server only (`mock_network_test.py`), not by pulling the network
 - [ ] Multiple monitors
 - [ ] Taskbar on other edges
 - [ ] Auto-hiding taskbar
@@ -151,5 +152,6 @@ Still to cover:
 | License | MIT (decided 2026-12-04) |
 | Dependabot / CodeQL | Dependabot config added; security alerts: owner can switch on in settings; CodeQL deferred |
 | Signing / notarization | deferred until wider sharing |
-| Delete `docs-testing-main` | Its commit is in `main`. Keep it until the owner says. |
+| Delete `docs-testing-main` | Gone from GitHub (checked 2026-12-04). |
+| Delete `v1-hardening` | Fully merged into `main` (checked 2026-12-04). Keep it until the owner says. |
 | Release tag | not yet |
