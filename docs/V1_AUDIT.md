@@ -127,8 +127,8 @@ Still to cover:
 
 ### G. Docs, screenshots and distribution (Phase 5)
 - [x] Real macOS screenshots: `docs/images/macos/` (#17), demo data, the real popover material over a plain backdrop; no personal data.
-- [x] `docs/images/windows/` and `docs/images/macos/`. Windows done (branch `v1-phase5-windows`): retaken from `63c80d4` with the Phase 4 labels, dark and light, first-run screens, pill states, from made-up logs (`rust/scripts/readme_screenshots.py`). Mac done in #17.
-- [ ] README gives both platforms equal weight (setup steps and "What the numbers mean" now cover both; Mac screenshots still missing)
+- [x] `docs/images/windows/` and `docs/images/macos/`. Windows done (#16): retaken from `63c80d4` with the Phase 4 labels, dark and light, first-run screens, pill states, from made-up logs (`rust/scripts/readme_screenshots.py`). Mac done in #17.
+- [x] README gives both platforms equal weight (branch `v1-phase5-readme-mac`): the top shows the Windows and Mac cards side by side, and the Mac menu bar states sit beside the pill states; "Before you start", "Using it" and "Settings" each show both; the platform table splits start at login (both) from alerts (Windows only); Mac install says to allow it again for each new version and mentions Launch at login.
 - [x] Non-technical walkthrough in the README: plain-language setup, the desktop-app note, account vs this computer, expired and offline help
 - [ ] Every install and troubleshooting step checked
 - [x] LICENSE: MIT

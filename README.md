@@ -16,13 +16,17 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/windows/card-rings.png" width="315" alt="The details card: session and weekly rings, a pace forecast, a 5-hour timeline and Claude Code activity">
+  <img src="docs/images/windows/card-rings.png" width="315" alt="The details card on Windows: session and weekly rings, a pace forecast, a 5-hour timeline and Claude Code activity">
+  &nbsp;
+  <img src="docs/images/macos/card-rings.png" width="315" alt="The same details card on macOS">
+  <br>
+  <sub>The details card on Windows (left) and macOS (right). Demo numbers.</sub>
 </p>
 
 <p align="center">
   <img src="docs/images/windows/pill.png" width="207" alt="The pill that sits above the taskbar">
   <br>
-  <sub>The pill sits above your taskbar. Click it for the card. (Windows, demo numbers)</sub>
+  <sub>On Windows a pill sits above your taskbar; on a Mac it's a ring and a % in the menu bar. Click either for the card.</sub>
 </p>
 
 ---
@@ -63,6 +67,12 @@ If you use Claude Pro or Max, your usage is limited per **5-hour session** and p
   <sub>The pill at 52%, 80% and 93%.</sub>
 </p>
 
+<p align="center">
+  <img src="docs/images/macos/menubar-states.png" width="540" alt="The Mac menu bar item at 52%, 80%, 93% and out of date, and its first-run states: Set up Claude Code, Sign in to see limits, Sign-in expired, Allow Keychain access">
+  <br>
+  <sub>The Mac menu bar item at 52%, 80%, 93% and out of date (amber dot), and what it says before it has numbers.</sub>
+</p>
+
 ### Platforms
 
 | | Windows | macOS |
@@ -70,7 +80,8 @@ If you use Claude Pro or Max, your usage is limited per **5-hour session** and p
 | **Form** | Glass pill above the taskbar, plus a details card | Menu bar ring and %, plus the same details card |
 | **Requires** | Windows 11 | macOS 14 Sonoma or later (Intel or Apple Silicon) |
 | **Details card** | Rings or bars, forecast, 5-hour timeline, activity, heatmap, settings | The same, in San Francisco type on the Mac's popover glass |
-| **Alerts, start at login** | Yes | Not yet |
+| **Start at login** | Yes (Start with Windows, on by default) | Yes (Launch at login, off until you turn it on) |
+| **Alerts** | Yes | Not yet |
 | **Status** | The everyday app, in daily use | New; tested on an Intel Mac ([results](docs/MACOS.md#verified-vs-not-verified)) |
 
 ---
@@ -89,6 +100,14 @@ The widget has no login of its own and never asks for your password. It borrows 
 4. **If it asks you to log in, type `/login` and press Enter.** Your browser opens. Sign in to your Claude account there and allow access. Then type `/exit`, and you can close the terminal.
 
 That's all. If the widget is already running, your numbers appear within seconds, with no restart needed. Until you've done this, the widget's card shows these steps with **Check again** and **Setup guide** buttons.
+
+<p align="center">
+  <img src="docs/images/windows/first-run-setup.png" width="260" alt="The card on Windows before Claude Code is set up: the steps, with Check again and Setup guide buttons">
+  &nbsp;
+  <img src="docs/images/macos/first-run-setup.png" width="260" alt="The same screen on macOS">
+  <br>
+  <sub>Before you've signed in: Windows (left) and macOS (right).</sub>
+</p>
 
 ---
 
@@ -146,14 +165,14 @@ This removes the shortcuts and the start-with-Windows entry. Then delete the fol
 1. Download the DMG from the [Releases page](https://github.com/aaadnan259/ClaudeUsageWidget/releases).
    <br><sub>Before the first release is published, use the newest green run under [Actions → macOS](https://github.com/aaadnan259/ClaudeUsageWidget/actions/workflows/macos.yml): scroll to **Artifacts** and download `ClaudeUsageWidget-macOS-…` (you must be signed in to GitHub). Open the zip to get the DMG.</sub>
 2. Open the DMG and drag **ClaudeUsageWidget** onto **Applications**.
-3. Open it from Applications. macOS will say it can't check the app for malicious software, because the app isn't notarized by Apple. To allow it, once:
+3. Open it from Applications. macOS will say it can't check the app for malicious software, because the app isn't notarized by Apple. To allow it (once for each new version):
    - **macOS 15 Sequoia:** close the warning, open **System Settings → Privacy & Security**, scroll down to the message about ClaudeUsageWidget, click **Open Anyway** and confirm.
    - **macOS 14 Sonoma:** Control-click the app in Applications, choose **Open**, then **Open** again.
-4. A ring and a percentage appear in the menu bar. Click it for the details.
+4. A ring and a percentage appear in the menu bar. Click it for the details. To start it when you log in, turn on **Launch at login** in the card's settings (⚙).
 
 macOS may ask whether **"security" may access "Claude Code-credentials"** in your Keychain. That's macOS asking on the widget's behalf to read Claude Code's sign-in. Choose **Always Allow** so it doesn't ask again.
 
-You'll need **Open Anyway** again after each update. Please don't turn off Gatekeeper for the whole Mac; it isn't needed.
+After each update, allow it again the same way. Please don't turn off Gatekeeper for the whole Mac; it isn't needed.
 
 **Check the download** (optional): on the Releases page, also download the `.sha256` file with the same name, put it next to the DMG, and run this in Terminal in that folder. It prints `OK` if the DMG is exactly what was published:
 
@@ -205,13 +224,28 @@ More detail, including what was tested: [docs/MACOS.md](docs/MACOS.md).
 
 ### macOS
 
-Click the ring in the menu bar to open the card. It's the Windows card shown above:
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/macos/card-bars.png" width="315" alt="The card on macOS in bars view">
+    </td>
+    <td width="50%" valign="top">
+
+**Open the card:** click the ring in the menu bar. Click anywhere else, or the ring again, to close it.
+
+**In the card:**
 - the button at the top switches between **rings** and **bars**
 - **⚙** opens settings, with **Done**, **Data folder** and **Quit** at the bottom
 - **↻** beside "Updated …" refreshes now (⌘R works too)
 - **‹ ›** pages the heatmap back up to 4 weeks; hover a cell for its numbers
 
 **Right-click the card** for refresh now, open the data folder and quit.
+
+**On a short screen** the card leaves out the Claude Code activity section so it fits.
+
+  </td>
+  </tr>
+</table>
 
 ### What the numbers mean
 
@@ -242,7 +276,8 @@ Click the ring in the menu bar to open the card. It's the Windows card shown abo
 - Refresh interval: 30 s to 5 min (2 min default)
 
 **macOS** (⚙ in the card)
-- Theme: Auto, Dark or Light (Dark by default)
+- Theme: Auto, Dark or Light
+- Launch at login
 - Show the weekly % next to the session % in the menu bar
 - Show per-model weekly limits
 - Refresh interval: 30 s to 5 min (2 min default)
@@ -258,7 +293,9 @@ Click the ring in the menu bar to open the card. It's the Windows card shown abo
 
   </td>
     <td width="50%" valign="top">
-      <img src="docs/images/windows/card-settings.png" width="315" alt="The settings view in the card">
+      <img src="docs/images/windows/card-settings.png" width="315" alt="The settings view in the card on Windows">
+      <br><br>
+      <img src="docs/images/macos/card-settings.png" width="315" alt="The settings view in the card on macOS">
     </td>
   </tr>
 </table>
