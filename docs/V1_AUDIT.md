@@ -58,6 +58,7 @@ Windows is done on branch `v1-onboarding`; see ARCHITECTURE "First-run screens, 
 - [x] Windows: a new sign-in is noticed within ~10 s with no network (the file is re-read). An expired sign-in is retried when the credentials file changes. Evidence: `first_run_test.py` (3.3 s), `expired_signin_test.py` (4.5 s).
 - [ ] Mac: notice a new sign-in from the Keychain item (and the file) without repeated Keychain prompts.
 - [x] Windows: a refused renewal now shows "Sign-in expired", not "HTTP 400".
+- [ ] Windows refinement (optional): while `expired`, the regular poll still re-sends the rejected token and tries renewal once per interval (2 min by default). The Mac holds the rejected token until the sign-in changes. Decide whether Windows should hold too.
 - [ ] First-run journey tested by a non-technical user, on both platforms.
 
 ### B. Usage labels (Phase 4)
