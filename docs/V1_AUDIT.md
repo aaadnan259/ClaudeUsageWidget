@@ -78,7 +78,7 @@ Windows is done on branch `v1-onboarding`; see ARCHITECTURE "First-run screens, 
 - [ ] Notifications / alerts (not built yet, MACOS.md: Phase 5)
 - [ ] Dark and light appearance
 - [ ] Refresh and recovery with a real account
-- Done so far: Intel Mac with a real account (theme, refresh throttle, card, CPU and memory fixes; see MACOS.md). `cf957bd` DMG installed on the Intel Mac 2026-12-04: menu bar % shown, fetched every 2 minutes, no warnings in the log over 48 minutes, footprint 17 MB; opening the card and Refresh on that build still to be clicked.
+- Done so far: Intel Mac with a real account (theme, refresh throttle, card, CPU and memory fixes; see MACOS.md). `cf957bd` DMG installed on the Intel Mac 2026-12-04: menu bar % shown, fetched every 2 minutes, no warnings in the log over 48 minutes, footprint 17 MB. Card and Refresh on that build confirmed the same day: the card opened, and Refresh clicked at 20:49:50 was deferred to keep the 20 s gap and sent at 20:50:02, with no warnings.
 
 ### D. Windows verification
 - [ ] Clean install on a PC that never had the widget
