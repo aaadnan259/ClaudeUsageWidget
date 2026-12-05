@@ -8,25 +8,18 @@ enum FetchError: Error, Equatable {
 }
 
 /// GETs Anthropic's (undocumented) usage endpoint with Claude Code's OAuth token.
-/// An ephemeral session: no cookies, cache or credential storage.
+/// An ephemeral session that never follows redirects (see `UsageAPI.makeSession`).
 struct UsageClient: Sendable {
-    let session: URLSession
+    let session = UsageAPI.makeSession()
     let url: URL
 
     init() {
-        let cfg = URLSessionConfiguration.ephemeral
-        cfg.timeoutIntervalForRequest = 20
-        cfg.timeoutIntervalForResource = 30
-        cfg.requestCachePolicy = .reloadIgnoringLocalCacheData
-        cfg.httpCookieStorage = nil
-        cfg.urlCache = nil
-        session = URLSession(configuration: cfg)
-        // CUW_USAGE_URL (testing only) points the widget at a local mock server.
-        if let s = ProcessInfo.processInfo.environment["CUW_USAGE_URL"], let u = URL(string: s) {
-            url = u
-        } else {
-            url = UsageAPI.usageURL
+        // CUW_USAGE_URL (testing only) points the widget at a mock server on this Mac.
+        let target = UsageAPI.endpoint(override: ProcessInfo.processInfo.environment["CUW_USAGE_URL"])
+        if target.ignored {
+            Log.warn("CUW_USAGE_URL ignored: test overrides must point at 127.0.0.1, localhost or [::1]")
         }
+        url = target.url
     }
 
     /// Returns the decoded JSON (JSONSerialization output).

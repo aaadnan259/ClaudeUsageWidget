@@ -64,8 +64,30 @@ final class ActivityScannerTests: XCTestCase {
         sc.ingest(Data(#"{"timestamp":"\#(ts)","requestId":7,"message":{"id":null,"usage":{"input_tokens":true,"output_tokens":"9","cache_creation_input_tokens":4}}}"#.utf8))
         sc.ingest(Data(#"{"timestamp":"\#(ts)","message":{"id":"m","usage":[1,2]}}"#.utf8)) // no usage object: skipped
         XCTAssertEqual(sc.events.count, 1)
-        XCTAssertEqual(sc.events.first?.key, .init(message: "", request: ""))
+        XCTAssertEqual(sc.events.first?.key.message, "")
+        XCTAssertEqual(sc.events.first?.key.request, "")
+        XCTAssertNotNil(sc.events.first?.key.content) // neither id: keyed by the line itself
         XCTAssertEqual(sc.events.first?.value.tokens, 4)
+    }
+
+    /// Matches the Windows test `lines_without_ids_are_not_merged`.
+    func testLinesWithoutIdsAreNotMerged() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("cuw-logs-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        // noon today, so "5 s earlier" can't fall on yesterday
+        let noon = try XCTUnwrap(Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: Date()))
+        let now = formatISO(noon), earlier = formatISO(noon.addingTimeInterval(-5))
+        let same = #"{"timestamp":"\#(now)","message":{"usage":{"input_tokens":7}}}"#
+        let other = #"{"timestamp":"\#(earlier)","message":{"usage":{"input_tokens":9}}}"#
+        let requestOnly = #"{"timestamp":"\#(now)","requestId":"r9","message":{"usage":{"input_tokens":1,"output_tokens":0,"cache_creation_input_tokens":100}}}"#
+        try Data(([same, same, other, requestOnly].joined(separator: "\n") + "\n").utf8)
+            .write(to: dir.appendingPathComponent("a.jsonl"))
+        let sc = ActivityScanner()
+        sc.scan(root: dir, now: noon.timeIntervalSince1970 + 60)
+        let st = sc.compute(at: noon.timeIntervalSince1970 + 60)
+        XCTAssertEqual(st.msgs, 3)
+        XCTAssertEqual(st.today, 7 + 9 + 101)
     }
 
     func testMissingFolderIsFine() {

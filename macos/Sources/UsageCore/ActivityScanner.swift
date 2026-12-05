@@ -1,10 +1,12 @@
+import CryptoKit
 import Foundation
 
 /// Claude Code activity from its local transcripts (`~/.claude/projects/**/*.jsonl`).
 /// A port of rust/src/data/logs.rs with the same counting rules:
 ///   - only appended bytes are read on each scan (per-file offsets);
 ///   - a line without a trailing newline is kept back until it's complete;
-///   - streamed repeats are de-duplicated by (message.id, requestId);
+///   - streamed repeats are de-duplicated by (message.id, requestId); a line with neither
+///     is keyed by its content, so only an exact repeat counts once;
 ///   - tokens = input + output + cache writes (cache reads excluded).
 public final class ActivityScanner: @unchecked Sendable {
     public static let weeks = 4
@@ -14,10 +16,13 @@ public final class ActivityScanner: @unchecked Sendable {
     public struct EventKey: Hashable, Sendable {
         public var message: String
         public var request: String
+        /// A hash of the raw line, only when it has neither id. Kept in memory only.
+        public var content: Data?
 
-        public init(message: String, request: String) {
+        public init(message: String, request: String, content: Data? = nil) {
             self.message = message
             self.request = request
+            self.content = content
         }
     }
 
@@ -145,7 +150,9 @@ public final class ActivityScanner: @unchecked Sendable {
               let usage = msg.usage,
               let ts = parseISO(o.timestamp)
         else { return }
-        let key = EventKey(message: msg.id ?? "", request: o.requestId ?? "")
+        let message = msg.id ?? "", request = o.requestId ?? ""
+        let content = message.isEmpty && request.isEmpty ? Data(SHA256.hash(data: line)) : nil
+        let key = EventKey(message: message, request: request, content: content)
         let t = (ts.timeIntervalSince1970 * 1000).rounded(.down) / 1000
         events[key] = Event(t: t, tokens: usage.tokens, session: o.sessionId ?? "")
     }
