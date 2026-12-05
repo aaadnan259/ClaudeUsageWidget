@@ -1,6 +1,6 @@
 //! Claude Code activity from its local transcripts (~/.claude/projects/**/*.jsonl).
 //! Reads only appended bytes per file, de-duplicates streamed repeats by
-//! (message.id, requestId), and counts input + output + cache-write tokens (cache reads
+//! (message.id, requestId) (by the line's content when both are missing), and counts input + output + cache-write tokens (cache reads
 //! excluded). Same rules as the Python LogScanner.
 
 use crate::config::{Store, projects_dir};
@@ -140,7 +140,15 @@ impl Scanner {
         let Some(u) = m.usage else { return };
         let Some(ts) = parse_iso(l.timestamp.as_deref()) else { return };
         let tokens = u.input_tokens.unwrap_or(0.0) + u.output_tokens.unwrap_or(0.0) + u.cache_creation_input_tokens.unwrap_or(0.0);
-        let key = (m.id.unwrap_or_default(), l.requestId.unwrap_or_default());
+        let mut key = (m.id.unwrap_or_default(), l.requestId.unwrap_or_default());
+        if key.0.is_empty() && key.1.is_empty() {
+            // No ids to de-duplicate by: key the line by its content instead, so an exact
+            // repeat still counts once but different lines don't collapse into one event.
+            use std::hash::{Hash, Hasher};
+            let mut h = std::collections::hash_map::DefaultHasher::new();
+            line.hash(&mut h);
+            key.1 = format!("line:{:016x}", h.finish());
+        }
         let t = ts.timestamp() as f64 + ts.timestamp_subsec_millis() as f64 / 1000.0;
         self.events.insert(key, (t, tokens, l.sessionId.unwrap_or_default()));
     }
@@ -260,6 +268,29 @@ mod tests {
         fs::OpenOptions::new().append(true).open(&p).unwrap().write_all(b"\n").unwrap();
         sc.scan(&dir);
         assert_eq!(sc.compute(now()).msgs, 3);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn lines_without_ids_are_not_merged() {
+        let dir = std::env::temp_dir().join(format!("cuw-logs-noid-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let ts1 = chrono::Utc::now().to_rfc3339();
+        let ts2 = (chrono::Utc::now() - chrono::Duration::seconds(5)).to_rfc3339();
+        let noid = |inp: u64, ts: &str| {
+            format!(r#"{{"timestamp":"{ts}","message":{{"usage":{{"input_tokens":{inp},"output_tokens":0}}}}}}"#)
+        };
+        let mut f = fs::File::create(dir.join("b.jsonl")).unwrap();
+        writeln!(f, "{}", noid(7, &ts1)).unwrap();
+        writeln!(f, "{}", noid(7, &ts1)).unwrap(); // exact repeat: counted once
+        writeln!(f, "{}", noid(9, &ts2)).unwrap();
+        writeln!(f, "{}", line("", "r9", 1, 0, &ts1)).unwrap(); // one id is enough
+        drop(f);
+        let mut sc = Scanner::default();
+        sc.scan(&dir);
+        let st = sc.compute(now());
+        assert_eq!(st.msgs, 3);
+        assert_eq!(st.today, 7.0 + 9.0 + (1.0 + 100.0));
         let _ = fs::remove_dir_all(&dir);
     }
 

@@ -26,8 +26,29 @@ pub fn home_dir() -> PathBuf {
     std::env::var_os("USERPROFILE").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."))
 }
 
+/// Claude Code's folder: `CLAUDE_CONFIG_DIR` if set (Claude Code keeps its sign-in and
+/// transcripts there instead), else `%USERPROFILE%\.claude`. The same rule as the Mac app.
 pub fn claude_dir() -> PathBuf {
-    home_dir().join(".claude")
+    claude_dir_from(std::env::var_os("CLAUDE_CONFIG_DIR"), home_dir())
+}
+fn claude_dir_from(config_dir: Option<std::ffi::OsString>, home: PathBuf) -> PathBuf {
+    match config_dir {
+        Some(d) if !d.is_empty() => PathBuf::from(d),
+        _ => home.join(".claude"),
+    }
+}
+
+#[cfg(test)]
+mod claude_dir_tests {
+    use super::*;
+
+    #[test]
+    fn claude_config_dir_wins_when_set() {
+        let home = PathBuf::from(r"C:\Users\u");
+        assert_eq!(claude_dir_from(None, home.clone()), PathBuf::from(r"C:\Users\u\.claude"));
+        assert_eq!(claude_dir_from(Some("".into()), home.clone()), PathBuf::from(r"C:\Users\u\.claude"));
+        assert_eq!(claude_dir_from(Some(r"D:\cc".into()), home), PathBuf::from(r"D:\cc"));
+    }
 }
 pub fn creds_path() -> PathBuf {
     // CUW_CREDS_PATH (testing only): a fake credentials file for the mock-server tests.

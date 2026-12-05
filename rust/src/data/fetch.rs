@@ -22,14 +22,50 @@ pub const TOKEN_URLS: [&str; 2] =
 /// a reset passing): repeated "Refresh now" clicks can't turn into a burst of requests.
 const MIN_GAP: f64 = 20.0;
 
+/// True for an http(s) URL whose host is this computer (127.0.0.1, localhost or [::1]),
+/// with no user info. The only kind of URL the test overrides may point at.
+pub fn is_loopback_url(url: &str) -> bool {
+    let lower = url.trim().to_ascii_lowercase();
+    let Some(rest) = lower.strip_prefix("http://").or_else(|| lower.strip_prefix("https://")) else {
+        return false;
+    };
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    if authority.contains('@') || authority.contains('\\') {
+        return false;
+    }
+    let host = if authority.starts_with('[') {
+        match authority.find(']') {
+            Some(i) => &authority[..=i],
+            None => return false,
+        }
+    } else {
+        authority.split(':').next().unwrap_or("")
+    };
+    let port = &authority[host.len()..];
+    let port_ok = port.is_empty()
+        || (port.len() > 1 && port.starts_with(':') && port[1..].bytes().all(|b| b.is_ascii_digit()));
+    port_ok && matches!(host, "127.0.0.1" | "localhost" | "[::1]")
+}
+
 /// CUW_USAGE_URL / CUW_TOKEN_URL (testing only) point the widget at a local mock server.
+/// The sign-in token is sent to these URLs, so anything but a loopback address is ignored:
+/// a stray or planted variable can't send it elsewhere. The value itself isn't logged.
+fn test_override(var: &str) -> Option<String> {
+    let v = std::env::var(var).ok()?;
+    if is_loopback_url(&v) {
+        Some(v.trim().to_string()) // the URL that was checked, as on the Mac
+    } else {
+        logf!("WARNING {var} ignored: test overrides must point at 127.0.0.1, localhost or [::1]");
+        None
+    }
+}
 fn usage_url() -> String {
-    std::env::var("CUW_USAGE_URL").unwrap_or_else(|_| USAGE_URL.to_string())
+    test_override("CUW_USAGE_URL").unwrap_or_else(|| USAGE_URL.to_string())
 }
 fn token_urls() -> Vec<String> {
-    match std::env::var("CUW_TOKEN_URL") {
-        Ok(u) => vec![u],
-        Err(_) => TOKEN_URLS.iter().map(|s| s.to_string()).collect(),
+    match test_override("CUW_TOKEN_URL") {
+        Some(u) => vec![u],
+        None => TOKEN_URLS.iter().map(|s| s.to_string()).collect(),
     }
 }
 
@@ -68,7 +104,9 @@ pub fn http_json(url: &str, headers: &[(&str, String)], body: Option<&str>) -> R
     // token) go through stdin. A POST's body (the token refresh, carrying the refresh
     // token) goes through stdin instead, and its headers are non-secret.
     let mut cmd = Command::new(curl_path());
-    cmd.args(["-sS", "--max-time", "20", "-w", "\n%{http_code}"]);
+    // -q (must come first): ignore any .curlrc, which could add redirects or a proxy.
+    // No -L: a redirect is never followed, so the token can't be forwarded.
+    cmd.args(["-q", "-sS", "--proto", "=https,http", "--max-time", "20", "-w", "\n%{http_code}"]);
     let stdin_text = match body {
         Some(b) => {
             debug_assert!(!hdr.iter().any(|(k, _)| k.eq_ignore_ascii_case("authorization")));
@@ -539,6 +577,42 @@ mod tests {
         assert_eq!(http_status(403), ("error", "Access denied (HTTP 403)".to_string()));
         assert_eq!(http_status(429), ("error", "Rate-limited, retrying".to_string()));
         assert_eq!(http_status(503), ("error", "HTTP 503".to_string()));
+    }
+
+    #[test]
+    fn test_overrides_only_accept_loopback() {
+        for ok in [
+            "http://127.0.0.1:8765/usage",
+            "https://localhost/x",
+            "HTTP://LOCALHOST:1/",
+            "http://[::1]:9/token",
+            "http://127.0.0.1",
+        ] {
+            assert!(is_loopback_url(ok), "{ok}");
+        }
+        for bad in [
+            "https://api.anthropic.com/api/oauth/usage",
+            "http://127.0.0.1.evil.com/",
+            "http://localhost.evil.com/",
+            "http://evil.com/?h=127.0.0.1",
+            "http://127.0.0.1@evil.com/",
+            "http://user:pw@localhost/",
+            "http://evil.com#@127.0.0.1",
+            "http://127.0.0.1:80x/",
+            "http://127.0.0.1:/",
+            "http://[::1].evil.com/",
+            "http://127.0.0.2/",
+            "ftp://127.0.0.1/",
+            "file:///C:/x",
+            "127.0.0.1:8765",
+            "",
+            // also in the Mac test: backslash, an unclosed bracket, an @ with a combining mark
+            "http://localhost\\@evil.com/",
+            "http://[::1/",
+            "http://localhost:1@\u{301}evil.com/",
+        ] {
+            assert!(!is_loopback_url(bad), "{bad}");
+        }
     }
 
     #[test]
