@@ -154,6 +154,10 @@ Shown when there are no numbers at all; with cached numbers the card keeps showi
 - **Found and fixed:** with a long stale message the footer cut off the reason beside the ↻ button; it now shows the reason alone when both don't fit.
 - At start-up a saved window whose reset time has passed isn't shown (as on Windows), so after a long gap only the weekly limit may appear until the first fetch.
 
+**Performance (same day):** menu bar item 0.52–0.56 s after launch; card closed 0.05% CPU, footprint 17.6 MB; card open (test window) 0.28% CPU, footprint 21.4 MB on 514 MB of real logs; start plus first scan 5.1 s of CPU.
+
+**The #17 CI build:** downloaded in Chrome, `shasum -a 256 -c` OK, run and installed to Applications by the owner, who reports it works; launch at login stayed on and it fetched real numbers.
+
 **Still not checked:** a start after a real log-in, a clean install on an account that never had the widget, heatmap paging through older weeks, Light on the real popover for this build, a per-item Keychain "Allow" once, macOS 14, Apple Silicon.
 
 ## v1.0 hardening (Mac)
