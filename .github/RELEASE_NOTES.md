@@ -22,6 +22,7 @@ This build is not signed with an Apple Developer ID and not notarized, so macOS 
    - **macOS 15 Sequoia and later:** open it, close the warning, then go to **System Settings → Privacy & Security**, find the ClaudeUsageWidget message and click **Open Anyway**.
    - **macOS 14 Sonoma:** Control-click the app in Applications, choose **Open**, then **Open** again.
 3. If macOS asks whether "security" may access "Claude Code-credentials", choose **Always Allow**: that's the widget reading Claude Code's sign-in.
+4. To start it when you log in, turn on **Launch at login** in the card's settings (⚙).
 
 Please don't turn off Gatekeeper. More: [docs/MACOS.md](https://github.com/aaadnan259/ClaudeUsageWidget/blob/main/docs/MACOS.md).
 
