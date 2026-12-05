@@ -3,7 +3,8 @@ import Foundation
 
 /// Claude Code activity from its local transcripts (`~/.claude/projects/**/*.jsonl`).
 /// A port of rust/src/data/logs.rs with the same counting rules:
-///   - only appended bytes are read on each scan (per-file offsets);
+///   - only appended bytes are read on each scan (per-file offsets); a file that got shorter,
+///     or another file under the same name, is read from the start;
 ///   - a line without a trailing newline is kept back until it's complete;
 ///   - streamed repeats are de-duplicated by (message.id, requestId); a line with neither
 ///     is keyed by its content, so only an exact repeat counts once;
@@ -39,6 +40,7 @@ public final class ActivityScanner: @unchecked Sendable {
     }
 
     private var offsets: [String: UInt64] = [:]
+    private var inodes: [String: UInt64] = [:]
     private var partial: [String: Data] = [:]
     public var events: [EventKey: Event] = [:]
 
@@ -59,10 +61,14 @@ public final class ActivityScanner: @unchecked Sendable {
             let mtime = rv.contentModificationDate?.timeIntervalSince1970 ?? 0
             if offsets[path] == nil, mtime < cutoff { continue }
             var off = offsets[path] ?? 0
-            if size < off { // truncated or replaced: read it again
+            let inode = Self.inode(path)
+            // truncated, or replaced by another file (which can be just as long): read it again
+            if size < off || (off > 0 && inodes[path] != inode) {
                 off = 0
+                offsets[path] = 0
                 partial[path] = nil
             }
+            inodes[path] = inode
             if size == off { continue }
             guard let fh = try? FileHandle(forReadingFrom: url) else { continue }
             defer { try? fh.close() }
@@ -89,6 +95,11 @@ public final class ActivityScanner: @unchecked Sendable {
             if !buf.isEmpty { partial[path] = buf }
         }
         events = events.filter { $0.value.t >= cutoff }
+    }
+
+    private static func inode(_ path: String) -> UInt64 {
+        var s = stat()
+        return stat(path, &s) == 0 ? UInt64(s.st_ino) : 0
     }
 
     private static let usageMarker = Data("\"usage\"".utf8)
@@ -183,7 +194,11 @@ public final class ActivityScanner: @unchecked Sendable {
         let nd = Self.weeks * 7
         let today0 = calendar.startOfDay(for: Date(timeIntervalSince1970: at))
         // calendar days, oldest first; the last 7 are "this week" (today and the 6 before)
-        let days: [Date] = (0..<nd).reversed().map { calendar.date(byAdding: .day, value: -$0, to: today0) ?? today0 }
+        // startOfDay again: where the clocks skip midnight, a day starts at 1 AM, and counting
+        // back from such a day would otherwise start every earlier day at 1 AM too
+        let days: [Date] = (0..<nd).reversed().map {
+            calendar.startOfDay(for: calendar.date(byAdding: .day, value: -$0, to: today0) ?? today0)
+        }
         let starts = days.map(\.timeIntervalSince1970)
         var dheat = Array(repeating: Array(repeating: 0.0, count: 24), count: nd)
         var today = 0.0, msgs = 0, week = 0.0, burn = 0.0
