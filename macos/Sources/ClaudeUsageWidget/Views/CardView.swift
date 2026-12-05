@@ -22,7 +22,7 @@ struct CardView: View {
     private var shown: Bool { snapshot || sweep }
     private var showSettings: Bool { settingsOpen || (snapshot && settingsInitiallyOpen) }
     /// Leave out the activity section when the whole card wouldn't fit on the screen.
-    private var compact: Bool { !snapshot && (NSScreen.main?.visibleFrame.height ?? 2000) < 730 }
+    private var compact: Bool { !snapshot && (NSScreen.main?.visibleFrame.height ?? 2000) < 747 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
