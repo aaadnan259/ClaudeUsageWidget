@@ -7,9 +7,12 @@ import UsageCore
 /// `--demo`, or a test data folder plus a test sign-in (`CUW_CREDS_PATH` or `CUW_NO_KEYCHAIN`).
 ///
 /// `CUW_WINDOW_VIEW=rings|bars|settings` and `CUW_WINDOW_THEME=dark|light` pick what shows.
+/// `CUW_WINDOW_BACKDROP=1` puts a plain window behind it, so a screenshot of the real
+/// material shows nothing else from the desktop.
 @MainActor
 enum CardWindow {
     private static var window: NSWindow?
+    private static var backdrop: NSWindow?
 
     static func allowed(demo: Bool) -> Bool {
         let env = ProcessInfo.processInfo.environment
@@ -21,7 +24,7 @@ enum CardWindow {
         let env = ProcessInfo.processInfo.environment
         let view = env["CUW_WINDOW_VIEW"] ?? "rings"
         if (view == "bars") != (store.cardView == "bars") { store.toggleCardView() }
-        if env["CUW_WINDOW_THEME"] == "light" { store.update { $0.theme = .light } }
+        if let theme = env["CUW_WINDOW_THEME"].flatMap(AppSettings.Theme.init(rawValue:)) { store.update { $0.theme = theme } }
 
         let host = NSHostingController(rootView: Hosted(store: store, settings: view == "settings"))
         host.sizingOptions = .preferredContentSize
@@ -37,6 +40,16 @@ enum CardWindow {
             guard let screen = NSScreen.screens.first else { return }
             let size = w.frame.size
             w.setFrameOrigin(NSPoint(x: 40, y: screen.frame.height - 60 - size.height))
+            if env["CUW_WINDOW_BACKDROP"] != nil {
+                let b = NSPanel(contentRect: w.frame.insetBy(dx: -40, dy: -30), styleMask: [.borderless, .nonactivatingPanel],
+                                backing: .buffered, defer: false)
+                b.level = NSWindow.Level(rawValue: w.level.rawValue - 1)
+                b.backgroundColor = env["CUW_WINDOW_THEME"] == "light" ? NSColor(white: 0.86, alpha: 1) : NSColor(white: 0.17, alpha: 1)
+                b.hidesOnDeactivate = false
+                b.orderFrontRegardless()
+                w.orderFrontRegardless()
+                backdrop = b
+            }
             // top-left origin, as `screencapture -R` wants it
             print("card window: 40,60,\(Int(size.width)),\(Int(size.height))")
             fflush(stdout)

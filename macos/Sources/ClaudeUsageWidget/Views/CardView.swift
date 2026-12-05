@@ -22,7 +22,10 @@ struct CardView: View {
     private var shown: Bool { snapshot || sweep }
     private var showSettings: Bool { settingsOpen || (snapshot && settingsInitiallyOpen) }
     /// Leave out the activity section when the whole card wouldn't fit on the screen.
-    private var compact: Bool { !snapshot && (NSScreen.main?.visibleFrame.height ?? 2000) < 747 }
+    private var compact: Bool {
+        !snapshot && CompactCard.isCompact(screenHeight: NSScreen.main.map { Double($0.visibleFrame.height) },
+                                           override: ProcessInfo.processInfo.environment["CUW_SCREEN_HEIGHT"])
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -99,7 +102,7 @@ struct CardView: View {
             if let plan = m.plan {
                 chip(plan).padding(.leading, 9)
             }
-            if store.demo && !snapshot {
+            if store.demo && !snapshot && !store.plainDemo {
                 chip("Demo").foregroundStyle(t.brand).padding(.leading, 6)
             }
             Spacer(minLength: 0)
@@ -200,8 +203,9 @@ struct CardView: View {
         let fresh = m.fresh.state == .fresh
         let dot = fresh ? t.ok : t.warn
         return HStack(spacing: 0) {
-            RefreshLabel(t: t, text: footerText, color: stale ? t.warn.b : t.sub, busy: store.isRefreshing,
-                         help: stale ? "Showing the last known values until the next successful update. Click to refresh."
+            RefreshLabel(t: t, text: footerText, short: stale ? m.fresh.reason : footerText,
+                         color: stale ? t.warn.b : t.sub, busy: store.isRefreshing,
+                         help: stale ? "\(footerText). Showing the last known values until the next successful update. Click to refresh."
                                      : "Click to refresh now") { store.refreshNow() }
             Spacer(minLength: 6)
             Circle().fill(dot.b).frame(width: 6, height: 6)
@@ -243,6 +247,9 @@ private struct WideButton: View {
 private struct RefreshLabel: View {
     let t: CardTheme
     let text: String
+    /// Shown instead when the whole text won't fit beside the ↻ button: the reason, which
+    /// is the part to act on.
+    let short: String
     let color: Color
     /// A request is out: the arrow dims until it answers.
     let busy: Bool
@@ -253,7 +260,10 @@ private struct RefreshLabel: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 5) {
-                Text(text).lineLimit(1)
+                ViewThatFits(in: .horizontal) {
+                    Text(text).lineLimit(1).fixedSize()
+                    Text(short).lineLimit(1).minimumScaleFactor(0.85)
+                }
                 Image(systemName: "arrow.clockwise")
                     .font(.system(size: 10, weight: .semibold))
                     .frame(width: 17, height: 17)

@@ -3,7 +3,7 @@
 A native menu bar app (Swift, SwiftUI + AppKit) that shows the same two numbers as the Windows widget: the **5-hour session %** and the **weekly %**, with reset times, a pace forecast and honest freshness.
 It lives in `macos/`. The Windows app (`rust/`) is unchanged.
 
-- [Install](#install-from-a-release)
+- [Install](#install)
 - [Status: what works, what's verified](#status)
 - [Architecture assessment](#architecture-assessment) (Phase 1)
 - [Authentication](#authentication) (the main technical risk)
@@ -11,16 +11,18 @@ It lives in `macos/`. The Windows app (`rust/`) is unchanged.
 - [Build, test and release](#build-test-and-release)
 - [Roadmap](#roadmap)
 
-## Install from a release
-1. Download `ClaudeUsageWidget-vX.Y.Z-macOS-universal.dmg` from [Releases](https://github.com/aaadnan259/ClaudeUsageWidget/releases). One file covers Apple Silicon and Intel; it needs macOS 14 (Sonoma) or later.
-2. Open the DMG and drag **ClaudeUsageWidget** onto **Applications**.
+## Install
+**There is no release yet.** Until the first one is published, take the newest green run on `main` under [Actions → macOS](https://github.com/aaadnan259/ClaudeUsageWidget/actions/workflows/macos.yml), download the **ClaudeUsageWidget-macOS-…** artifact in a browser (you must be signed in to GitHub) and open the zip to get the DMG. Once releases exist, the DMG is `ClaudeUsageWidget-vX.Y.Z-macOS-universal.dmg` on [Releases](https://github.com/aaadnan259/ClaudeUsageWidget/releases).
+
+1. One file covers Apple Silicon and Intel; it needs macOS 14 (Sonoma) or later. To check a download, put the `.sha256` file next to it and run `shasum -a 256 -c <file>.sha256` in that folder.
+2. Open the DMG and drag **ClaudeUsageWidget** onto **Applications** with Finder.
 3. Open it from Applications.
 
 **First launch.** The app is **not signed with an Apple Developer ID and not notarized** (that needs a paid Apple membership). So the first time, macOS says it can't verify the developer. This is expected. To open it:
 - **macOS 15 Sequoia and later:** try to open it once and dismiss the warning. Then go to **System Settings → Privacy & Security**, scroll to the message about ClaudeUsageWidget, click **Open Anyway** and confirm with your password or Touch ID.
 - **macOS 14 Sonoma:** Control-click the app in Applications → **Open** → **Open**. "Open Anyway" in Privacy & Security works too.
 
-You only do this once per version. **Don't** turn Gatekeeper off for the whole Mac, and you don't need any Terminal commands.
+You need to do this once for each new version. **Don't** turn Gatekeeper off for the whole Mac, and you don't need any Terminal commands.
 
 **Sign-in.** The widget uses Claude Code's existing sign-in. If you haven't already: run `claude` in Terminal, then `/login`. Signing in only through the Claude desktop app's Code tab isn't enough: on the test Mac that left a Keychain item with no usable access token, and `claude` → `/login` in Terminal fixed it. macOS may then ask whether **"security" may access "Claude Code-credentials"** in your Keychain: see [Authentication](#authentication) for what that is. Choose **Always Allow** to not be asked again, or **Deny** to stop the widget reading it.
 
@@ -30,22 +32,22 @@ To check everything from Terminal without opening the UI:
 ```
 It reports where the sign-in was found (never the token), whether it has expired, and the session and weekly numbers from one request.
 
-**Uninstall:** quit it (popover → ⋯ → Quit), delete it from Applications, and optionally delete `~/Library/Application Support/ClaudeUsageWidget/`.
+**Uninstall:** turn off **Launch at login** in its settings if you turned it on, quit it (⚙ → Quit), delete it from Applications, and optionally delete `~/Library/Application Support/ClaudeUsageWidget/`.
 
 ## Status
-Work is split into phases (see [Roadmap](#roadmap)). **Phases 1 and 2 plus the menu bar part of Phase 3** are written:
-
 | Piece | State |
 |---|---|
-| `UsageCore`: parsing, freshness, forecast, timeline, history, activity scanner, settings | Written, unit tests ported from Rust + the shared parity table |
-| Sign-in (Keychain → file), read-only | Written |
-| Usage client (URLSession), polling loop with the Windows scheduling rules | Written |
-| Menu bar ring + %, and the Windows details card as the popover: rings or bars, forecast, 5-hour chart, activity tiles, heatmap, footer (see [The card](#the-card)) | Written; checked in the demo card window and clicked through in the real menu bar popover on the Intel Mac (below). The footer ↻ button, added after that click-through, was then confirmed working (build `842d396`) |
-| Settings inside the card (theme, weekly in menu bar, per-model limits, refresh interval) | Written. Replaces the separate Settings window |
-| `--diagnose`, `--demo`, `--version` | Written |
-| Universal `.app`, unsigned DMG, GitHub Actions release | Written |
-| Floating pill (NSPanel) | Phase 4 |
-| Alerts; launch at login | Phase 5 |
+| `UsageCore`: parsing, freshness, forecast, timeline, history, activity scanner, settings | Done, unit tests ported from Rust + the shared parity table |
+| Sign-in (Keychain → file), read-only; first-run and sign-in-problem screens | Done; walked through on a real account (below) |
+| Usage client (URLSession), polling loop with the Windows scheduling rules | Done |
+| Menu bar ring + %, and the Windows details card as the popover | Done; clicked through in the real popover (below) |
+| Settings inside the card (theme, launch at login, weekly in menu bar, per-model limits, refresh interval) | Done. Launch at login: turns on and stays on across an update; a real log-in is not yet observed |
+| `--diagnose`, `--demo`, `--version`, `--snapshot` | Done |
+| Universal `.app`, unsigned DMG, GitHub Actions release job | Written; the release job has never run |
+| Alerts | Deferred past v1.0 (owner, 2026-12-05) |
+| Floating pill | Not planned for v1.0 |
+
+![Menu bar states](images/macos/menubar-states.png)
 
 ### Verified vs. not verified
 The code is written on Windows. It's compiled and unit-tested by the `macOS` workflow (macos-15 runner), and the CI DMG was tested by hand on an **Intel Mac, macOS 15.7.9** (2026-12-01; see [MACOS_TESTING.md](MACOS_TESTING.md)):
@@ -80,6 +82,9 @@ Test-only options and switches:
 | `--snapshot <folder>` | Renders the card with demo data to PNGs (rings, bars, settings; dark and light), then exits. Reads and sends nothing |
 | `--window` | Shows the live card in a floating window. Needs `--demo`, or `CUW_DATA_DIR` plus `CUW_CREDS_PATH` or `CUW_NO_KEYCHAIN` |
 | `CUW_WINDOW_VIEW=rings\|bars\|settings`, `CUW_WINDOW_THEME=dark\|light` | What `--window` shows |
+| `CUW_WINDOW_BACKDROP=1` | A plain window behind the `--window` card, for screenshots |
+| `CUW_DEMO_NO_CHIP=1` | Only with `--demo`: no "Demo" chip and no demo sign-in line, for README screenshots |
+| `CUW_SCREEN_HEIGHT=<points>` | Stands in for the screen height, to check the compact card (below 747 the activity section is left out) |
 | `CUW_CREDS_PATH` | A test sign-in file; the Keychain is skipped. With an expired token in it, no request is sent |
 | `CUW_NO_KEYCHAIN` | Never touches the Keychain, so a test with a fake `CLAUDE_CONFIG_DIR` can't pick up the real sign-in |
 | `CUW_DATA_DIR` | A separate folder for settings, history, state and log |
@@ -94,10 +99,10 @@ The popover is a point-for-point port of `rust/src/ui/card.rs`, `card_extra.rs` 
 Deliberate differences:
 - San Francisco instead of Segoe UI, and the menu bar popover's own window and material instead of acrylic.
 - The footer has a ↻ button after "Updated …" (the Windows card has none; its pill's menu refreshes, and the Mac has no pill). The text and button are one click target; ⌘R and right-click → Refresh Now work too.
-- Settings lists only what works on the Mac. No pill, taskbar, alert or autostart rows.
+- Settings lists only what works on the Mac: **Launch at login** in place of Start with Windows; no pill, taskbar or alert rows.
 - Not ported: closing on Esc, and the open fade/slide (macOS animates the popover itself).
 
-`ClaudeUsageWidget --snapshot <folder>` renders the card with demo data to PNGs (rings, bars, settings; dark and light) to compare with `docs/images/card-*.png`.
+`ClaudeUsageWidget --snapshot <folder>` renders the card with demo data to PNGs (rings, bars, settings, first-run screens; dark and light) to compare with `docs/images/windows/card-*.png`. The README images in `docs/images/macos/` are `--demo --window` captures with `CUW_DEMO_NO_CHIP=1` and `CUW_WINDOW_BACKDROP=1`, so they show the real popover material and nothing from the desktop.
 
 `--demo --window` shows the live card in a floating window over the popover material, since the menu bar item can't be clicked by a script.
 
@@ -137,6 +142,19 @@ Shown when there are no numbers at all; with cached numbers the card keeps showi
 - The denied state with a real Keychain prompt (exit codes 51/128 are still assumed).
 - A prompt answered "Allow" once rather than "Always Allow" (the item-date check is built to avoid re-reading then).
 - A first run by a non-technical person.
+
+## Checks on the real popover (Intel Mac, 2026-12-05, Phase 5 build installed as the working app)
+- **Expiry and recovery:** the lapsed sign-in showed the last numbers greyed; after running `claude` it recovered without a restart.
+- **Phase 4 labels:** heading, the line under it and the tiles' tooltip, as written.
+- **Settings:** Theme showed Auto; **Launch at login** turned on (`macOS says: on`) and stayed on after the app was replaced.
+- **Compact card** (`CUW_SCREEN_HEIGHT=600`): the activity section left out, card 420 points tall.
+- **Keychain refused** (login keychain locked, a test copy with an empty data folder): one dialog, cancelled → the denied screen and "Allow Keychain access", no further prompts. **Check again** → a second dialog; password → real numbers.
+- **Offline:** Wi-Fi off for 4 minutes → greyed numbers, "Offline", forecast paused; fetched 28 s after Wi-Fi returned.
+- **Found and fixed:** offline retries had become 20/20/40/80 s since the first-run work (the 20 s gap was applied to every request). Now only a sign-in pickup waits for it; measured against a dead local port: 10, 21, 40, 80 s.
+- **Found and fixed:** with a long stale message the footer cut off the reason beside the ↻ button; it now shows the reason alone when both don't fit.
+- At start-up a saved window whose reset time has passed isn't shown (as on Windows), so after a long gap only the weekly limit may appear until the first fetch.
+
+**Still not checked:** a start after a real log-in, a clean install on an account that never had the widget, heatmap paging through older weeks, Light on the real popover for this build, a per-item Keychain "Allow" once, macOS 14, Apple Silicon.
 
 ## v1.0 hardening (Mac)
 **Changed**
@@ -186,7 +204,8 @@ Shown when there are no numbers at all; with cached numbers the card keeps showi
 | Dependencies | **None** | Foundation, SwiftUI, AppKit only |
 | Primary UI | Menu bar ring + session %, popover with two rings | The Mac convention for glanceable status; the floating pill comes later as an option |
 | Menu bar icon | Template (monochrome) ring normally; amber/red arc from 75/90%; grey ring + amber dot when stale | Follows the menu bar's light/dark tint; never lets old numbers look live |
-| Theme | Dark by default, Light, or Match System | The requested visual direction, with a choice |
+| Theme | Auto (follows the system) by default, or Dark / Light; a saved choice is kept | Same default as Windows (owner, 2026-12-05) |
+| Launch at login | `SMAppService.mainApp`; the state is read back from macOS, not stored in config.json | The person can also change it in System Settings. A translocated copy is refused, because macOS would remember its temporary path |
 | Sign-in | Read-only; never refreshes | See below |
 | Binary | One universal (arm64 + x86_64) build | No dependencies, so a universal build is reliable; one download for everyone |
 | Signing | Ad-hoc only, no notarization | No paid Apple account; ad-hoc keeps the bundle consistent so Apple Silicon will run it |
@@ -218,7 +237,7 @@ Shown when there are no numbers at all; with cached numbers the card keeps showi
 - **Tests:** `cd macos && swift test`. `ParityTests` checks the shared table; `ModelTests`, `HistoryTests`, `ActivityScannerTests`, `CredentialsTests` and `SettingsTests` port the Rust tests and add DST, partial-line, missing-folder, token-redaction and BOM checks.
 - **App bundle:** `bash macos/scripts/build_app.sh <version>` → `macos/build/ClaudeUsageWidget.app` (universal, ad-hoc signed, icon drawn by `scripts/make_icon.swift`).
 - **DMG:** `bash macos/scripts/make_dmg.sh <version>` → `macos/build/ClaudeUsageWidget-v<version>-macOS-universal.dmg` + `.sha256`.
-- **CI** (`.github/workflows/macos.yml`, `macos-15` runner): tests, build, smoke test (`--version` on both architectures, `--diagnose` with no sign-in must exit 2), DMG, artifact upload. **Pushing a tag `vX.Y.Z`** also attaches the DMG to a **draft** release for that tag; nothing is public until someone presses Publish on GitHub. CI also mounts the DMG and checks its contents, the ad-hoc signature, and that there is no Developer ID claim. No secrets or certificates are used.
+- **CI** (`.github/workflows/macos.yml`, `macos-15` runner): tests, build, smoke test (`--version` on both architectures, `--diagnose` with no sign-in must exit 2), DMG, a name and checksum check, artifact upload. The app's version and the DMG name come from the tag; a tag that isn't `vX.Y.Z` fails the build. **Pushing a tag `vX.Y.Z`** also attaches the DMG to a **draft** release for that tag; nothing is public until someone presses Publish on GitHub. CI also mounts the DMG and checks its contents, the ad-hoc signature, and that there is no Developer ID claim. No secrets or certificates are used.
 - **Windows CI** (`.github/workflows/windows.yml`): `cargo test`, release build, and on a tag attaches `ClaudeUsageWidget-vX.Y.Z-windows-x64.exe`. It's new: there was no Windows CI before, and the local build and `--install` flow are unchanged.
 - **CI permissions:** both workflows run their build with a read-only token. A separate `release` job, which runs only on `v*` tags, gets `contents: write`. The macOS and Windows release jobs share a concurrency group, so they can't create two drafts for one tag. Third-party actions in `windows.yml` are pinned to commits. CI also checks that both slices exist and target macOS 14.0 (`minos`), and that the bundle has no executable code besides the one binary.
 - A signed/notarized build, if ever wanted, should be a separate optional workflow; this one must keep working without secrets.
@@ -236,11 +255,12 @@ macos/
     Model.swift               freshness, verdicts, buildModel, buildTimeline
     ActivityScanner.swift     Claude Code transcripts
     Settings.swift            Paths, AppSettings
+    SignIn.swift, LoginItem.swift, UsageEndpoint.swift, KeychainNames.swift, ActivityLabels.swift, …
   Sources/ClaudeUsageWidget/  the app
     App/ClaudeUsageApp.swift  entry (--version, --diagnose, --demo), MenuBarExtra, menu bar label
     Services/                 UsageStore (poll loop), UsageClient (URLSession), CredentialReader, Log
-    Views/                    PopoverView (rings, forecast, footer), SettingsView, MenuBarIcon, Theme
-    Platform/Diagnostics.swift
+    Views/                    Card*.swift (the card and its settings), MenuBarIcon, Theme
+    Platform/                 Diagnostics, Snapshot, CardWindow, LoginItem
   Tests/UsageCoreTests/
   Resources/                  Info.plist template, DMG install note
   scripts/                    build_app.sh, make_dmg.sh, make_icon.swift
@@ -249,12 +269,12 @@ shared/fixtures/parity_cases.json
 ```
 
 ## Change history
+- **2026-12-05, v1.0 Phase 5 (Mac):** the default theme is Auto; **Launch at login** in settings; the DMG's `.sha256` names the bare file; the release job drops the dead `macos-port` branch, rejects tags that aren't `vX.Y.Z` and checks the DMG name and checksum; test switches `CUW_DEMO_NO_CHIP`, `CUW_SCREEN_HEIGHT`, `CUW_WINDOW_BACKDROP`; screenshots in `docs/images/macos/`. Fixed on the way: offline retries start at 10 s again, and the stale footer no longer cuts off the reason. Checked: 59 tests; a local `1.0.0` build and DMG, with the checksum verified from a copied pair. The release job itself has never run.
 - **2026-12-04, usage labels (v1.0 Phase 4):** the activity section is headed "Claude Code on this Mac" with "Local estimate · claude.ai and other devices not included" under it (the card is 16.6 pt taller), and the tiles' tooltip says these are not Anthropic's figures while the limits cover the whole account. The words are in `UsageCore/ActivityLabels.swift` and match `rust/src/ui/card_extra.rs`. Checked: `ActivityLabelsTests` and `--snapshot` in light and dark. Not checked in the real menu bar popover.
 
 ## Roadmap
-1. **Assessment and proof** — done in code; the proof is `--diagnose` (needs a Mac run).
-2. **Core data layer** — done in code: `UsageCore`, sign-in, client, polling, persistence, tests.
-3. **Menu bar UI** — popover, rings, refresh, settings written; polish after seeing it on screen.
-4. **Floating pill** — an `NSPanel` (non-activating, can join all Spaces, hides over full-screen apps, remembers its position per display), opt-in.
-5. **Feature parity** — the 5-hour timeline (Swift Charts, actual vs. dashed projection), activity tiles and heatmap (wire up `ActivityScanner`), alerts via `UserNotifications` (port `alerts.rs`, same `state.json` shapes), launch at login via `SMAppService`.
-6. **Release** — test on Apple Silicon and Intel, sleep/wake, failures, a clean install; tag `v1.0.0`.
+Done: the data layer, the menu bar app and details card, sign-in and first-run screens, usage labels, hardening, launch at login.
+
+Before v1.0: finish the checks in [V1_AUDIT.md](V1_AUDIT.md) (Keychain denial, a clean install, compact mode, offline recovery), review the release job on a real tag, then tag.
+
+After v1.0, if wanted: alerts via `UserNotifications` (port `alerts.rs`), a floating pill (`NSPanel`, opt-in), testing on physical Apple Silicon and macOS 14, and a signed and notarized build.

@@ -3,7 +3,7 @@ import SwiftUI
 import UsageCore
 
 /// Settings, replacing the card body as on Windows. Only settings that work on the Mac
-/// are listed; alerts and launch at login join when they're built.
+/// are listed; alerts join when they're built.
 struct SettingsPanel: View {
     @ObservedObject var store: UsageStore
     let t: CardTheme
@@ -14,13 +14,16 @@ struct SettingsPanel: View {
             row("Theme") {
                 segments(\.theme, [(.auto, "Auto"), (.dark, "Dark"), (.light, "Light")])
             }
+            launchAtLogin
             row("Weekly % in the menu bar") { toggle(\.menuBarShowsWeekly, "Weekly % in the menu bar") }
             row("Per-model weekly limits", "When your plan has them") { toggle(\.showModelLimits, "Per-model weekly limits") }
             row("Refresh limits every") {
                 segments(\.limitsRefreshSeconds, AppSettings.refreshChoices.map { ($0, $0 < 60 ? "\($0)s" : "\($0 / 60)m") })
             }
-            Text("Sign-in: \(signInText) · version \(AppInfo.version)\(store.demo ? " (demo)" : "")")
-                .font(.card(11)).foregroundStyle(t.faint).padding(.top, 10)
+            if !store.plainDemo {
+                Text("Sign-in: \(signInText) · version \(AppInfo.version)\(store.demo ? " (demo)" : "")")
+                    .font(.card(11)).foregroundStyle(t.faint).padding(.top, 10)
+            }
             HStack(spacing: 8) {
                 FooterButton(t: t, title: "Done", color: t.fg, action: done)
                 FooterButton(t: t, title: "Data folder", color: t.fg) { NSWorkspace.shared.open(Paths.dataDir) }
@@ -29,6 +32,18 @@ struct SettingsPanel: View {
             .padding(.top, 14)
         }
         .frame(width: Card.cw, alignment: .leading)
+        .onAppear { store.refreshLoginItem() }
+    }
+
+    private var launchAtLogin: some View {
+        let blocker = store.demo ? nil : LoginItem.blocker
+        let on = store.loginItem == .on || store.loginItem == .needsApproval
+        return row("Launch at login", loginItemNote(store.loginItem, blocker: blocker)) {
+            switchControl(on: on, label: "Launch at login") { store.setLaunchAtLogin(!on) }
+                .disabled(blocker != nil)
+                .opacity(blocker == nil ? 1 : 0.4)
+        }
+        .onTapGesture { if store.loginItem == .needsApproval { LoginItem.openSystemSettings() } }
     }
 
     private var signInText: String {
@@ -59,7 +74,11 @@ struct SettingsPanel: View {
 
     private func toggle(_ kp: WritableKeyPath<AppSettings, Bool>, _ label: String) -> some View {
         let on = store.settings[keyPath: kp]
-        return Button { store.update { $0[keyPath: kp] = !on } } label: {
+        return switchControl(on: on, label: label) { store.update { $0[keyPath: kp] = !on } }
+    }
+
+    private func switchControl(on: Bool, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
             ZStack(alignment: on ? .trailing : .leading) {
                 Capsule().fill(on ? AnyShapeStyle(LinearGradient(colors: [t.ok.a, t.ok.b], startPoint: .leading, endPoint: .trailing))
                                   : AnyShapeStyle(t.track))

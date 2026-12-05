@@ -6,7 +6,7 @@ name: macOS
 
 on:
   push:
-    branches: [main, macos-port]
+    branches: [main]
     tags: ['v*']          # path filters don't apply to tag pushes
     paths:
       - 'macos/**'
@@ -44,10 +44,20 @@ jobs:
         working-directory: macos
         run: swift test
 
+      # The Mac app's version (CFBundleShortVersionString, and the DMG's name) comes from
+      # the tag itself, so a tag must be a plain version. The Windows workflow separately
+      # requires the tag to equal "v" + rust/Cargo.toml's version.
       - name: Version
         id: v
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; else V="0.0.0"; fi
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            V="${GITHUB_REF_NAME#v}"
+            if [[ ! "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::tag $GITHUB_REF_NAME is not vX.Y.Z"; exit 1
+            fi
+          else
+            V="0.0.0"
+          fi
           echo "version=$V" >> "$GITHUB_OUTPUT"
 
       - name: Build app (universal)
@@ -81,6 +91,13 @@ jobs:
 
       - name: Package DMG
         run: bash macos/scripts/make_dmg.sh "${{ steps.v.outputs.version }}"
+
+      - name: Verify DMG name and checksum
+        run: |
+          NAME="ClaudeUsageWidget-v${{ steps.v.outputs.version }}-macOS-universal.dmg"
+          test -f "macos/build/$NAME"
+          # from inside the folder, as someone who downloaded both files would
+          (cd macos/build && shasum -a 256 -c "$NAME.sha256")
 
       - name: Verify DMG contents
         run: |

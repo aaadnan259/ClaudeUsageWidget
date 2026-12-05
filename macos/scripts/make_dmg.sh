@@ -20,5 +20,6 @@ ln -s /Applications "$STAGE/Applications"
 cp Resources/INSTALL.txt "$STAGE/How to install.txt"
 hdiutil create -volname "Claude Usage Widget" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DMG"
 rm -rf "$STAGE"
-shasum -a 256 "$DMG" | tee "$DMG.sha256"
+# the checksum names the bare file, so `shasum -a 256 -c` works on a downloaded pair
+(cd build && shasum -a 256 "$(basename "$DMG")" | tee "$(basename "$DMG").sha256")
 echo "built $DMG"

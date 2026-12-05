@@ -147,7 +147,9 @@ final class SettingsTests: XCTestCase {
                                 "show_model_limits": true, "menu_bar_shows_weekly": true, "unknown": 5])
         XCTAssertEqual(s.limitsRefreshSeconds, 120)
         XCTAssertTrue(s.alertOnReset)
-        XCTAssertEqual(s.theme, .dark)
+        XCTAssertEqual(s.theme, .auto) // an unknown value falls back to the default
+        XCTAssertEqual(AppSettings().theme, .auto)
+        XCTAssertEqual(AppSettings(json: ["theme": "dark"]).theme, .dark) // a saved choice is kept
         XCTAssertTrue(s.showModelLimits)
         XCTAssertTrue(s.menuBarShowsWeekly)
     }
