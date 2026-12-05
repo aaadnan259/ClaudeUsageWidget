@@ -4,7 +4,7 @@
 
 - **Baseline:** `main` = `cf957bd` (2026-12-04), which merges PR #4 (Windows hardening plus the Mac commit `57b81ff`; PR #5 closed as merged).
 - **CI on `cf957bd`:** Windows run #7 and macOS run #18 passed (build, tests, artifact). Release jobs were skipped because there's no tag; they have never run.
-- **Since then on `main`:** #6 (Windows first-run screens), #7 (README, license, Dependabot), #10 (Mac first-run screens), #11 (docs), #8 and #9 (Dependabot: Actions, `windows` 0.101).
+- **Since then on `main`:** #6 (Windows first-run screens), #7 (README, license, Dependabot), #10 (Mac first-run screens), #11 (docs), #12 (Mac first-run test), #8 and #9 (Dependabot: Actions, `windows` 0.101).
 - **Readiness:** **NOT READY.** Usage labels on the Mac, real-world testing on both platforms, docs and screenshots, and the final report are still open.
 
 Status key:
@@ -36,7 +36,7 @@ Status key:
 | A2 | `utilization` not clamped | N/A | JSON can't carry NaN; all drawing clamps to 0–100; over 100 is shown as sent |
 | A3 | Activity lines with no ids collapsed into one event | DONE | Keyed by content (Windows: in-memory hash; Mac: SHA-256). Tests on both. |
 | A4 | Account plan % vs this device's Claude Code activity | Windows DONE (branch `v1-labels`); Mac OPEN | Phase 4, see §2-B |
-| O1 | Guided first run | DONE in code on both (#6, #10); NEEDS TESTING on the Mac and with a non-technical user | Phase 3, see §2-A |
+| O1 | Guided first run | DONE in code on both (#6, #10), and tested on a real Mac (#12); still to test: the Mac "not set up" screen, and a first run by a non-technical user | Phase 3, see §2-A |
 | T1 | Rust tests | DONE | `cargo test`: 43 passed, 1 ignored. Mock network test on the release build: 12/12. |
 | T2 | Swift tests | DONE | `swift test`: 45 passed (Intel Mac, and in CI) |
 | T3 | Windows CI hadn't run since `c293676` | DONE | passed on `cf957bd` |
