@@ -55,6 +55,7 @@ enum Ctl {
 const ROWS: &[(&str, &str, Ctl)] = &[
     ("Pill style", "", Ctl::Seg("pill_style", &[("bars", "Bars"), ("ring", "Ring"), ("text", "Text")])),
     ("Theme", "", Ctl::Seg("theme", &[("auto", "Auto"), ("dark", "Dark"), ("light", "Light")])),
+    ("App icon", "Start menu and Desktop shortcuts", Ctl::Seg("icon_theme", &[("dark", "Dark"), ("light", "Light")])),
     ("Start with Windows", "", Ctl::Switch("autostart")),
     ("Alerts at 75% and 90%", "Session and weekly limits", Ctl::Switch("alerts")),
     ("Alert when a limit resets", "", Ctl::Switch("alert_on_reset")),
@@ -80,6 +81,7 @@ fn current(ctx: &CardCtx, key: &str) -> Value {
         "autostart" => json!(ctx.autostart),
         "alerts" => json!(ctx.cfg.get("alert_thresholds").and_then(Value::as_array).is_some_and(|a| !a.is_empty())),
         "theme" => ctx.cfg.get("theme").cloned().unwrap_or(json!("auto")),
+        "icon_theme" => json!(crate::config::icon_theme_of(ctx.cfg.get("icon_theme").and_then(Value::as_str).unwrap_or(""))),
         k => ctx.cfg.get(k).cloned().unwrap_or(Value::Null),
     }
 }

@@ -141,6 +141,32 @@ fn spawn_fetcher(f: &Arc<LimitsFetcher>, host: HWND) {
     std::thread::Builder::new().name("limits".into()).spawn(move || f.run()).ok();
 }
 
+/// The "App icon" setting on our own windows: icon resource 1 (Dark Glass) or 2 (Warm
+/// Ceramic Light), see build.rs. The pill and card are tool windows, so this mostly shows
+/// in dialogs and window lists; the live ring on the optional taskbar button is separate.
+fn set_window_icons(hwnds: &[HWND], theme: &str) {
+    let id: u16 = if theme == "light" { 2 } else { 1 };
+    unsafe {
+        let Ok(hinst) = GetModuleHandleW(None) else { return };
+        let load = |cx: i32| {
+            LoadImageW(Some(hinst.into()), PCWSTR(id as usize as *const u16), IMAGE_ICON, cx, cx, LR_SHARED).ok()
+        };
+        let big = load(GetSystemMetrics(SM_CXICON));
+        let small = load(GetSystemMetrics(SM_CXSMICON));
+        if big.is_none() && small.is_none() {
+            return; // built without rc.exe: no icon resources
+        }
+        for &h in hwnds {
+            if let Some(b) = big {
+                SendMessageW(h, WM_SETICON, Some(WPARAM(ICON_BIG as usize)), Some(LPARAM(b.0 as isize)));
+            }
+            if let Some(sm) = small {
+                SendMessageW(h, WM_SETICON, Some(WPARAM(ICON_SMALL as usize)), Some(LPARAM(sm.0 as isize)));
+            }
+        }
+    }
+}
+
 pub fn run(demo: bool) -> windows::core::Result<()> {
     let gfx = Gfx::new()?;
     let store = Arc::new(Store::load(!demo));
@@ -160,7 +186,7 @@ pub fn run(demo: bool) -> windows::core::Result<()> {
             hCursor: LoadCursorW(None, IDC_ARROW)?, ..Default::default()
         };
         RegisterClassW(&wc);
-        let host = CreateWindowExW(WINDOW_EX_STYLE(0), HOST_CLASS, w!("Claude usage"), WS_OVERLAPPED,
+        let host = CreateWindowExW(WINDOW_EX_STYLE(0), HOST_CLASS, w!("Claudial"), WS_OVERLAPPED,
                                    0, 0, 0, 0, None, None, Some(hinst.into()), None)?;
         let pill = CreateWindowExW(
             WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOREDIRECTIONBITMAP,
@@ -219,6 +245,7 @@ pub fn run(demo: bool) -> windows::core::Result<()> {
             logf!("WARNING acrylic backdrop unavailable; using an opaque fill");
         }
         app.add_tooltip();
+        set_window_icons(&[host, pill, card], store.icon_theme());
         app.place_pill();
         app.push(true);
         app.apply_visibility();
@@ -416,15 +443,15 @@ impl App {
                 (Some(f.pct), color, tip)
             }
             Some(_) => (None, NONE, "Claude · limit reset, updating…".to_string()),
-            None => (None, NONE, format!("Claude usage · {}", no_data_reason(&m.status, &m.error))),
+            None => (None, NONE, format!("Claudial · {}", no_data_reason(&m.status, &m.error))),
         };
         self.tray.update(&self.gfx, pct, color, &tip);
         if let Some(tb) = self.taskbar.as_mut() {
             let title = match five {
                 Some(f) if !f.pending => format!("Claude {} · {}{}", f.pct_text(), f.reset_short,
                                                  if m.fresh.state == FreshState::Stale { " (stale)" } else { "" }),
-                Some(_) => "Claude usage · updating".to_string(),
-                None => format!("Claude usage · {}", no_data_reason(&m.status, &m.error)),
+                Some(_) => "Claudial · updating".to_string(),
+                None => format!("Claudial · {}", no_data_reason(&m.status, &m.error)),
             };
             tb.update(&self.gfx, pct, color, &title, m.fresh.state != FreshState::Stale);
         }
@@ -693,6 +720,15 @@ impl App {
         }
         if changes.contains_key("limits_refresh_seconds") {
             self.limits.refresh_now();
+        }
+        if changes.contains_key("icon_theme") {
+            let theme = self.store.icon_theme();
+            set_window_icons(&[self.host, self.pill, self.card], theme);
+            // Shortcuts are outside the app: a demo run leaves them alone (except in an
+            // install test folder, which is how the switch is tested).
+            if !self.demo || std::env::var_os("CUW_INSTALL_TEST").is_some() {
+                crate::install::apply_shortcut_icon(theme);
+            }
         }
         if changes.contains_key("theme") {
             self.last_tick = now(); // the tick applies the theme; do it now

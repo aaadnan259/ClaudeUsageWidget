@@ -1,9 +1,40 @@
 import Foundation
 
-/// Where the widget keeps its files: `~/Library/Application Support/ClaudeUsageWidget/`.
+/// Where the app keeps its files: `~/Library/Application Support/Claudial/`.
 /// The `CUW_*` environment overrides are for testing only, as on Windows.
 public enum Paths {
-    public static let appName = "ClaudeUsageWidget"
+    public static let appName = "Claudial"
+    /// The folder name before the Claudial rename; copied once into the new one.
+    public static let legacyAppName = "ClaudeUsageWidget"
+    /// Carried over from the old folder. widget.log starts afresh.
+    public static let migratedFiles = ["config.json", "state.json", "history.jsonl"]
+
+    private static let migrateOnce: Void = {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support")
+        migrateLegacy(from: base.appendingPathComponent(legacyAppName, isDirectory: true),
+                      to: base.appendingPathComponent(appName, isDirectory: true))
+    }()
+
+    /// One-time move to the new name: if `new` has no config.json yet and `old` exists,
+    /// copy the settings, state and history across. Copies, never moves, and never
+    /// overwrites. Returns whether anything was copied. The same rule as on Windows.
+    @discardableResult
+    public static func migrateLegacy(from old: URL, to new: URL) -> Bool {
+        let fm = FileManager.default
+        var isDir: ObjCBool = false
+        guard !fm.fileExists(atPath: new.appendingPathComponent("config.json").path),
+              fm.fileExists(atPath: old.path, isDirectory: &isDir), isDir.boolValue
+        else { return false }
+        try? fm.createDirectory(at: new, withIntermediateDirectories: true)
+        var copied = false
+        for f in migratedFiles {
+            let src = old.appendingPathComponent(f), dst = new.appendingPathComponent(f)
+            guard fm.fileExists(atPath: src.path), !fm.fileExists(atPath: dst.path) else { continue }
+            if (try? fm.copyItem(at: src, to: dst)) != nil { copied = true }
+        }
+        return copied
+    }
 
     public static var dataDir: URL {
         let env = ProcessInfo.processInfo.environment
@@ -14,6 +45,7 @@ public enum Paths {
             let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
                 ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support")
             dir = base.appendingPathComponent(appName, isDirectory: true)
+            _ = migrateOnce
         }
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
@@ -45,6 +77,8 @@ public enum Paths {
 /// so a hand-edited file can't break the app.
 public struct AppSettings: Equatable, Sendable {
     public enum Theme: String, CaseIterable, Sendable { case auto, dark, light }
+    /// The app icon: Dark Glass (default) or Warm Ceramic Light, chosen apart from the theme.
+    public enum IconTheme: String, CaseIterable, Sendable { case dark, light }
 
     public var limitsRefreshSeconds: Int = 120
     public var logsRefreshSeconds: Int = 5
@@ -53,6 +87,7 @@ public struct AppSettings: Equatable, Sendable {
     public var alertOnForecast = true
     public var showModelLimits = false
     public var theme: Theme = .auto // follows the system, as on Windows; a saved choice is kept
+    public var iconTheme: IconTheme = .dark
     /// macOS: show the weekly % next to the session % in the menu bar.
     public var menuBarShowsWeekly = false
 
@@ -76,6 +111,7 @@ public struct AppSettings: Equatable, Sendable {
         if let v = bool("alert_on_forecast") { alertOnForecast = v }
         if let v = bool("show_model_limits") { showModelLimits = v }
         if let s = json["theme"] as? String, let t = Theme(rawValue: s) { theme = t }
+        if let s = json["icon_theme"] as? String, let t = IconTheme(rawValue: s) { iconTheme = t }
         if let v = bool("menu_bar_shows_weekly") { menuBarShowsWeekly = v }
     }
 
@@ -88,6 +124,7 @@ public struct AppSettings: Equatable, Sendable {
             "alert_on_forecast": alertOnForecast,
             "show_model_limits": showModelLimits,
             "theme": theme.rawValue,
+            "icon_theme": iconTheme.rawValue,
             "menu_bar_shows_weekly": menuBarShowsWeekly,
         ]
     }

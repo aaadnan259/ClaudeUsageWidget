@@ -1,8 +1,10 @@
-Claude Usage Widget for macOS
-=============================
+Claudial for macOS
+==================
 
-1. Drag "ClaudeUsageWidget" onto the "Applications" folder in this window.
+1. Drag "Claudial" onto the "Applications" folder in this window.
 2. Open it from Applications.
+   Upgrading from "Claude Usage Widget"? Quit it and move ClaudeUsageWidget.app to
+   the Bin. Claudial copies your settings and history over when it first starts.
 
 This app is not signed with an Apple Developer ID and is not notarized by Apple
 (it's a free personal project). The first time you open it, macOS will say it
@@ -11,7 +13,7 @@ can't verify the developer. To open it anyway:
   macOS 15 (Sequoia) and later:
     a. Try to open the app once and click "Done" (or "OK") on the warning.
     b. Open System Settings > Privacy & Security.
-    c. Scroll down to the message about ClaudeUsageWidget and click "Open Anyway".
+    c. Scroll down to the message about Claudial and click "Open Anyway".
     d. Confirm with your Mac password or Touch ID, then click "Open".
 
   macOS 14 (Sonoma):
@@ -24,6 +26,6 @@ for the whole Mac.
 The app lives in the menu bar (no Dock icon). It needs Claude Code signed in on
 this Mac: run `claude` in Terminal, then /login. macOS may ask whether
 "security" may read the "Claude Code-credentials" Keychain item: that's how the
-widget reads Claude Code's existing sign-in. It never changes it.
+app reads Claude Code's existing sign-in. It never changes it.
 
 More: https://github.com/aaadnan259/ClaudeUsageWidget/blob/main/docs/MACOS.md

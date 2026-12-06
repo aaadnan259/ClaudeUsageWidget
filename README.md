@@ -1,248 +1,246 @@
 <p align="center">
-  <img src="docs/images/icon.png" width="96" alt="Claude Usage Widget icon">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/icon-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/icon-light.png">
+    <img src="docs/images/icon-dark.png" width="96" alt="Claudial app icon">
+  </picture>
 </p>
 
-<h1 align="center">Claude Usage Widget</h1>
+<h1 align="center">Claudial</h1>
 
 <p align="center">
-  Your Claude plan limits, always in view.<br>
-  A small glass widget for Windows 11 and a menu bar app for macOS that show how much of your
-  <b>5-hour session</b> and <b>weekly</b> limit you've used, live.
+  <b>Your Claude plan limits, always in view.</b><br>
+  A small frosted-glass pill for Windows 11 and a menu bar app for macOS that show how much of your<br>
+  <b>5-hour session</b> and <b>weekly</b> limit you've used — live, with a pace forecast.
 </p>
 
 <p align="center">
-  <a href="https://github.com/aaadnan259/ClaudeUsageWidget/actions/workflows/windows.yml"><img src="https://github.com/aaadnan259/ClaudeUsageWidget/actions/workflows/windows.yml/badge.svg" alt="Windows build"></a>
-  <a href="https://github.com/aaadnan259/ClaudeUsageWidget/actions/workflows/macos.yml"><img src="https://github.com/aaadnan259/ClaudeUsageWidget/actions/workflows/macos.yml/badge.svg" alt="macOS build"></a>
+  <a href="#install-on-windows"><img src="https://img.shields.io/badge/Windows_11-Native_Rust_%C2%B7_~1.3_MB-0078D4?style=flat-square&logo=windows11&logoColor=white" alt="Windows 11 · Native Rust ~1.3 MB"></a>
+  <a href="#install-on-macos"><img src="https://img.shields.io/badge/macOS_14%2B-Native_Swift_%C2%B7_Universal-111111?style=flat-square&logo=apple&logoColor=white" alt="macOS 14+ · Native Swift Universal"></a>
+  <a href="https://github.com/aaadnan259/ClaudeUsageWidget/actions/workflows/windows.yml"><img src="https://img.shields.io/github/actions/workflow/status/aaadnan259/ClaudeUsageWidget/windows.yml?style=flat-square&label=Windows%20build" alt="Windows build"></a>
+  <a href="https://github.com/aaadnan259/ClaudeUsageWidget/actions/workflows/macos.yml"><img src="https://img.shields.io/github/actions/workflow/status/aaadnan259/ClaudeUsageWidget/macos.yml?style=flat-square&label=macOS%20build" alt="macOS build"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2ea44f?style=flat-square" alt="MIT License"></a>
 </p>
 
 <p align="center">
-  <img src="docs/images/windows/card-rings.png" width="315" alt="The details card on Windows: session and weekly rings, a pace forecast, a 5-hour timeline and Claude Code activity">
-  &nbsp;
-  <img src="docs/images/macos/card-rings.png" width="315" alt="The same details card on macOS">
+  <a href="#what-it-does">What it does</a> &nbsp;·&nbsp;
+  <a href="#before-you-start">Before you start</a> &nbsp;·&nbsp;
+  <a href="#install-on-windows">Windows</a> &nbsp;·&nbsp;
+  <a href="#install-on-macos">macOS</a> &nbsp;·&nbsp;
+  <a href="#using-claudial">Using it</a> &nbsp;·&nbsp;
+  <a href="#settings">Settings</a> &nbsp;·&nbsp;
+  <a href="#troubleshooting">Troubleshooting</a> &nbsp;·&nbsp;
+  <a href="#privacy-and-security">Privacy</a>
+</p>
+
+<br>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/windows/card-rings.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/windows/card-rings-light.png">
+    <img src="docs/images/windows/card-rings.png" width="315" alt="Claudial details card on Windows: session and weekly rings, pace forecast, 5-hour timeline, and Claude Code activity">
+  </picture>
+  &nbsp;&nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/macos/card-rings.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/macos/card-rings-light.png">
+    <img src="docs/images/macos/card-rings.png" width="315" alt="Claudial details card on macOS">
+  </picture>
   <br>
-  <sub>The details card on Windows (left) and macOS (right). Demo numbers.</sub>
+  <sub>The details card on Windows 11 (left) and macOS (right). Click the pill or menu bar ring to open it. Demo numbers shown.</sub>
 </p>
 
 <p align="center">
-  <img src="docs/images/windows/pill.png" width="207" alt="The pill that sits above the taskbar">
+  <img src="docs/images/windows/pill.png" width="207" alt="The Claudial pill above the Windows taskbar">
   <br>
-  <sub>On Windows a pill sits above your taskbar; on a Mac it's a ring and a % in the menu bar. Click either for the card.</sub>
+  <sub>On Windows a small glass pill sits above your taskbar; on a Mac it's a ring and percentage in the menu bar.</sub>
 </p>
-
----
-
-## Contents
-
-- [What it does](#what-it-does)
-- [Before you start](#before-you-start)
-- [Install on Windows](#install-on-windows)
-- [Install on macOS](#install-on-macos)
-- [Using it](#using-it) and [what the numbers mean](#what-the-numbers-mean)
-- [Settings](#settings)
-- [Troubleshooting](#troubleshooting)
-- [Privacy and security](#privacy-and-security)
-- [How it works](#how-it-works)
-- [For developers](#for-developers)
-- [Project layout](#project-layout)
-- [License](#license)
 
 ---
 
 ## What it does
 
-If you use Claude Pro or Max, your usage is limited per **5-hour session** and per **week**. Claude shows those numbers on a settings screen; this widget keeps them on screen so you never get surprised by a limit.
+If you use **Claude Pro** or **Claude Max**, your plan has two usage limits: a rolling **5-hour session** limit and a **weekly** limit. Normally you have to open Claude's settings page to check them. **Claudial** keeps both numbers quietly on your screen so you never hit a limit by surprise.
 
 | Feature | What you get |
 |---|---|
-| **Session and weekly %** | The same numbers as Claude's own usage screen, with when each one resets. |
-| **Colour that means something** | Teal while you're fine, amber from 75%, red from 90%. |
-| **Pace forecast** | "At this pace, limit in ~1h 30m", worked out from your last 30 minutes. |
-| **Honest when it's out of date** | If it can't reach Anthropic (offline, signed out), the numbers turn grey with an amber dot instead of pretending to be current. |
-| **Claude Code activity** | This computer's Claude Code only, as an estimate: tokens today, over 7 days, per minute right now, and a heatmap of when you work. |
-| **Alerts** *(Windows)* | Optional notifications at 75% and 90%, on reset, and when you're on pace to hit the limit. |
+| **Live session & weekly %** | The exact same numbers as Claude's own usage screen, with countdowns showing when each limit resets. |
+| **Color that means something** | Calm teal while you have room, **amber at 75%**, and **red at 90%**. |
+| **Pace forecast** | Tells you *"At this pace, limit in ~1h 30m"*, estimated from your last 30 minutes of use, alongside a 5-hour timeline. |
+| **Honest when out of date** | If you're offline or signed out, the numbers turn **grey with an amber dot** instead of pretending old numbers are live. |
+| **Local Claude Code activity** | Estimates tokens used today, over 7 days, tokens/min right now, and a 4-week hourly activity heatmap — read privately from this computer's Claude Code logs. |
+| **Helpful alerts** *(Windows)* | Optional desktop notifications at 75% and 90%, when a limit resets, and when you're on pace to hit 100%. |
+| **Light & Dark — app and icon** | Follows your system theme (or lock Light/Dark), including a choice between **Dark Glass** and **Warm Light** app icons. |
+| **Fast & lightweight** | Built natively — a single **~1.3 MB** program on Windows (Rust/Direct2D, under 20 MB of private memory and 0.5–2% of one CPU core while idle) and a zero-dependency **Swift/SwiftUI** app on macOS. |
 
 <p align="center">
-  <img src="docs/images/windows/pill-states.png" width="540" alt="The pill at 52% (teal), 80% (amber) and 93% (red)">
+  <img src="docs/images/windows/pill-states.png" width="540" alt="The Windows pill at 52% (teal), 80% (amber), and 93% (red)">
   <br>
-  <sub>The pill at 52%, 80% and 93%.</sub>
+  <sub>Windows pill at 52% (teal), 80% (amber), and 93% (red).</sub>
 </p>
 
 <p align="center">
-  <img src="docs/images/macos/menubar-states.png" width="540" alt="The Mac menu bar item at 52%, 80%, 93% and out of date, and its first-run states: Set up Claude Code, Sign in to see limits, Sign-in expired, Allow Keychain access">
+  <img src="docs/images/macos/menubar-states.png" width="540" alt="The Mac menu bar item at 52%, 80%, 93%, stale, and first-run states">
   <br>
-  <sub>The Mac menu bar item at 52%, 80%, 93% and out of date (amber dot), and what it says before it has numbers.</sub>
+  <sub>macOS menu bar ring across usage states, out-of-date indicator (amber dot), and first-run setup prompts.</sub>
 </p>
 
-### Platforms
+### Windows & macOS at a glance
 
 | | Windows | macOS |
 |---|---|---|
-| **Form** | Glass pill above the taskbar, plus a details card | Menu bar ring and %, plus the same details card |
-| **Requires** | Windows 11 | macOS 14 Sonoma or later (Intel or Apple Silicon) |
-| **Details card** | Rings or bars, forecast, 5-hour timeline, activity, heatmap, settings | The same, in San Francisco type on the Mac's popover glass |
-| **Start at login** | Yes (Start with Windows, on by default) | Yes (Launch at login, off until you turn it on) |
-| **Alerts** | Yes | Not yet |
-| **Status** | The everyday app, in daily use | New; tested on an Intel Mac ([results](docs/MACOS.md#verified-vs-not-verified)) |
+| **Where it lives** | Floating glass pill above the taskbar + system tray icon | Ring and percentage in the top menu bar |
+| **Requires** | Windows 11 | macOS 14 Sonoma or later (Intel & Apple Silicon) |
+| **Details card** | Rings or bars, pace forecast, 5-hour timeline, activity stats, heatmap, settings | Identical card in native macOS popover glass |
+| **Start at login** | Yes (*Start with Windows*, on by default) | Yes (*Launch at login*, turn on in Settings) |
+| **Alerts** | Yes (thresholds, pace, reset) | Not yet |
+| **Status** | The everyday app, in daily use | New; tested on an Intel Mac ([test notes](docs/MACOS.md#verified-vs-not-verified)) |
 
 ---
 
 ## Before you start
 
-The widget has no login of its own and never asks for your password. It borrows the sign-in from **Claude Code**, Anthropic's tool for using Claude by typing commands. You need it installed and signed in once.
+Claudial has **no login screen of its own** and **never asks for your password**. Instead, it borrows the existing sign-in from **Claude Code** (Anthropic's official terminal tool). You only need to sign in once:
 
-> **Signing in to the Claude desktop app isn't enough.** The desktop app keeps its sign-in to itself, so the widget can't use it. Sign in to Claude Code once, as below.
+> [!IMPORTANT]
+> **Signing in to the Claude Desktop app isn't enough.** The desktop app keeps its sign-in private, so Claudial can't read it. Follow the 4 quick steps below to sign in to Claude Code once.
 
-1. **Install Claude Code.** Follow [Anthropic's instructions](https://docs.anthropic.com/en/docs/claude-code) for your system.
-2. **Open a terminal**, a plain window where you type commands instead of clicking:
-   - **Windows:** click Start, type **Terminal** and open it. PowerShell or Command Prompt work too.
-   - **macOS:** open **Terminal** from Applications → Utilities, or search for it with ⌘Space.
-3. **Type `claude` and press Enter.**
-4. **If it asks you to log in, type `/login` and press Enter.** Your browser opens. Sign in to your Claude account there and allow access. Then type `/exit`, and you can close the terminal.
+1. **Install Claude Code** using [Anthropic's official setup guide](https://docs.anthropic.com/en/docs/claude-code).
+2. **Open a terminal** *(the plain window where you type commands instead of clicking)*:
+   - **Windows:** Click **Start**, type **Terminal**, and open it (PowerShell or Command Prompt also work).
+   - **macOS:** Open **Terminal** from *Applications → Utilities*, or press `⌘Space` and search for **Terminal**.
+3. Type `claude` and press **Enter**.
+4. If it asks you to sign in, type `/login` and press **Enter**. Your browser will open — sign in to your Claude account and approve access, then type `/exit` and close the terminal.
 
-That's all. If the widget is already running, your numbers appear within seconds, with no restart needed. Until you've done this, the widget's card shows these steps with **Check again** and **Setup guide** buttons.
+That's it! If Claudial is already running, your numbers appear automatically within a few seconds — no restart needed. Until you finish this step, the card displays these instructions with **Check again** and **Setup guide** buttons.
 
+<details>
+<summary>See what the first-run setup card looks like</summary>
+<br>
 <p align="center">
-  <img src="docs/images/windows/first-run-setup.png" width="260" alt="The card on Windows before Claude Code is set up: the steps, with Check again and Setup guide buttons">
-  &nbsp;
-  <img src="docs/images/macos/first-run-setup.png" width="260" alt="The same screen on macOS">
+  <img src="docs/images/windows/first-run-setup.png" width="260" alt="First-run setup screen on Windows">
+  &nbsp;&nbsp;
+  <img src="docs/images/macos/first-run-setup.png" width="260" alt="First-run setup screen on macOS">
   <br>
-  <sub>Before you've signed in: Windows (left) and macOS (right).</sub>
+  <sub>Before signing in: Windows (left) and macOS (right).</sub>
 </p>
+</details>
 
 ---
 
 ## Install on Windows
 
-### Option A: download the app (no tools needed)
-
-1. Go to the [Releases page](https://github.com/aaadnan259/ClaudeUsageWidget/releases) and download `ClaudeUsageWidget-<version>-windows-x64.exe`.
-   <br><sub>Before the first release is published, use the newest green run under [Actions → Windows](https://github.com/aaadnan259/ClaudeUsageWidget/actions/workflows/windows.yml) instead. Open it, scroll to **Artifacts**, download `ClaudeUsageWidget-windows` (you must be signed in to GitHub) and unzip it.</sub>
-2. Open PowerShell in the folder where the file is (in File Explorer, right-click an empty spot in the folder → **Open in Terminal**) and run, using your file's name:
+1. Go to the **[Releases page](https://github.com/aaadnan259/ClaudeUsageWidget/releases)** and download `Claudial-vX.Y.Z-windows-x64.exe` *(v1.0.0 and earlier are called `ClaudeUsageWidget-v…`; they install the same way, under the old name)*.
+2. Open **Terminal / PowerShell** in your Downloads folder *(right-click an empty spot in the folder → **Open in Terminal**)* and run:
    ```powershell
-   .\ClaudeUsageWidget-<version>-windows-x64.exe --install
+   .\Claudial-vX.Y.Z-windows-x64.exe --install
    ```
-3. If Windows shows **"Windows protected your PC"**, click **More info → Run anyway**. The app isn't code-signed, so Windows doesn't recognise it yet.
+3. If Windows shows **"Windows protected your PC"**, click **More info → Run anyway**. *(Claudial isn't code-signed yet, so Windows SmartScreen shows this warning on first run.)*
 
-**Check the download** (optional): on the Releases page, also download the `.sha256` file with the same name. In the same PowerShell window, run this; it prints `True` if the file is exactly what was published:
+The installer copies Claudial to `%LOCALAPPDATA%\Programs\Claudial`, adds **Claudial** to your Start Menu and Desktop, turns on **Start with Windows**, and launches it right away. From then on, open it from the Start Menu like any normal app — clicking it while it's already running pops the details card open.
 
+**Updating from Claude Usage Widget?** Run the new file with `--install` the same way. It closes the old one, copies your settings and history from `%APPDATA%\ClaudeUsageWidget` to `%APPDATA%\Claudial`, replaces the old shortcuts and the Start-with-Windows entry, and leaves the old program folder (`%LOCALAPPDATA%\Programs\ClaudeUsageWidget`) for you to delete.
+
+<details>
+<summary><b>More Windows options:</b> verify SHA-256 checksum, build from source, or uninstall</summary>
+
+#### Verify your download (optional)
+Download the matching `.sha256` file from Releases into the same folder and run this in PowerShell — it prints `True` if the file matches what was published:
 ```powershell
-(Get-FileHash .\ClaudeUsageWidget-<version>-windows-x64.exe).Hash -eq (Get-Content .\ClaudeUsageWidget-<version>-windows-x64.exe.sha256).Split(' ')[0]
+(Get-FileHash .\Claudial-vX.Y.Z-windows-x64.exe).Hash -eq (Get-Content .\Claudial-vX.Y.Z-windows-x64.exe.sha256).Split(' ')[0]
 ```
 
-The installer:
-- copies the app to `%LOCALAPPDATA%\Programs\ClaudeUsageWidget`
-- adds **Claude Usage Widget** to the Start menu and the Desktop
-- turns on **Start with Windows**
-- starts the widget
-
-From then on, open it from the Start menu like any app. Opening it while it's already running pops its card open.
-
-### Option B: build it yourself
-
-You need [Rust](https://rustup.rs/) and the Visual Studio C++ build tools.
-
+#### Build from source
+Requires [Rust](https://rustup.rs/) and the Visual Studio C++ Build Tools:
 ```powershell
 git clone https://github.com/aaadnan259/ClaudeUsageWidget.git
 cd ClaudeUsageWidget\rust
 cargo build --release
-.\target\release\ClaudeUsageWidget.exe --install
+.\target\release\Claudial.exe --install
 ```
+To update later: `git pull`, `cargo build --release`, and run `--install` again — it automatically replaces the running copy.
 
-To update later: `git pull`, `cargo build --release`, then `--install` again. It replaces the running copy.
-
-### Uninstall (Windows)
-
-1. Quit the widget: right-click the pill or the tray icon → **Quit**.
-2. Remove the shortcuts and the start-with-Windows entry:
+#### Uninstall (Windows)
+1. Quit Claudial: right-click the pill or system tray icon → **Quit**.
+2. Remove shortcuts and the Start-with-Windows entry:
    ```powershell
-   & "$env:LOCALAPPDATA\Programs\ClaudeUsageWidget\ClaudeUsageWidget.exe" --uninstall
+   & "$env:LOCALAPPDATA\Programs\Claudial\Claudial.exe" --uninstall
    ```
-3. Delete the folder `%LOCALAPPDATA%\Programs\ClaudeUsageWidget`. If you want your settings and history gone too, delete `%APPDATA%\ClaudeUsageWidget`.
+3. Delete `%LOCALAPPDATA%\Programs\Claudial`. To also erase settings and history, delete `%APPDATA%\Claudial`.
+
+</details>
 
 ---
 
 ## Install on macOS
 
-1. Download the DMG from the [Releases page](https://github.com/aaadnan259/ClaudeUsageWidget/releases).
-   <br><sub>Before the first release is published, use the newest green run under [Actions → macOS](https://github.com/aaadnan259/ClaudeUsageWidget/actions/workflows/macos.yml): scroll to **Artifacts** and download `ClaudeUsageWidget-macOS-…` (you must be signed in to GitHub). Open the zip to get the DMG.</sub>
-2. Open the DMG and drag **ClaudeUsageWidget** onto **Applications**.
-3. Open it from Applications. macOS will say it can't check the app for malicious software, because the app isn't notarized by Apple. To allow it (once for each new version):
-   - **macOS 15 Sequoia:** close the warning, open **System Settings → Privacy & Security**, scroll down to the message about ClaudeUsageWidget, click **Open Anyway** and confirm.
-   - **macOS 14 Sonoma:** Control-click the app in Applications, choose **Open**, then **Open** again.
-4. A ring and a percentage appear in the menu bar. Click it for the details. To start it when you log in, turn on **Launch at login** in the card's settings (⚙).
+1. Download the universal `.dmg` from the **[Releases page](https://github.com/aaadnan259/ClaudeUsageWidget/releases)**.
+2. Open the DMG and drag **Claudial** into your **Applications** folder.
+3. Open **Claudial** from Applications. Because it isn't notarized by Apple yet, allow it once per version:
+   - **macOS 15 Sequoia:** Close the warning → open **System Settings → Privacy & Security** → scroll to the message about Claudial → click **Open Anyway**.
+   - **macOS 14 Sonoma:** Control-click **Claudial** in Applications → click **Open** → click **Open** again.
+4. A ring and percentage appear in your menu bar. Click it for the details card, and click **⚙** if you'd like to turn on **Launch at login**.
 
-macOS may ask whether **"security" may access "Claude Code-credentials"** in your Keychain. That's macOS asking on the widget's behalf to read Claude Code's sign-in. Choose **Always Allow** so it doesn't ask again.
+**Updating from Claude Usage Widget?** Quit it and move `ClaudeUsageWidget.app` to the Bin. Claudial copies your settings and history over when it first starts. Then check **Launch at login** in its settings (turn it off and on again if it doesn't start at your next login).
 
-After each update, allow it again the same way. Please don't turn off Gatekeeper for the whole Mac; it isn't needed.
+> [!NOTE]
+> **Keychain prompt:** macOS may ask whether **"security"** can access **"Claude Code-credentials"** in your Keychain. That's macOS asking permission for Claudial to read your Claude Code sign-in. Choose **Always Allow** so it doesn't ask again. *(Please don't disable Gatekeeper globally — it isn't needed.)*
 
-**Check the download** (optional): on the Releases page, also download the `.sha256` file with the same name, put it next to the DMG, and run this in Terminal in that folder. It prints `OK` if the DMG is exactly what was published:
+<details>
+<summary><b>More macOS options:</b> verify SHA-256 checksum, CLI diagnostics, or uninstall</summary>
 
+#### Verify your download (optional)
+Put the matching `.sha256` file next to the DMG and run in Terminal — it prints `OK` if verified:
 ```bash
-shasum -a 256 -c ClaudeUsageWidget-<version>-macOS-universal.dmg.sha256
+shasum -a 256 -c Claudial-vX.Y.Z-macOS-universal.dmg.sha256
 ```
 
-**Check it from Terminal** (optional). This reports where the sign-in was found (never the token itself) and your current numbers:
-
+#### Diagnose from Terminal (optional)
+Reports where your sign-in was found *(never prints your token)* and prints your live numbers:
 ```bash
-/Applications/ClaudeUsageWidget.app/Contents/MacOS/ClaudeUsageWidget --diagnose
+/Applications/Claudial.app/Contents/MacOS/Claudial --diagnose
 ```
 
-**Uninstall (macOS):** click the menu bar item → **⚙**, turn off **Launch at login** if you turned it on, then **Quit**. Drag the app from Applications to the Trash, and optionally delete `~/Library/Application Support/ClaudeUsageWidget`.
+#### Uninstall (macOS)
+Click the menu bar ring → **⚙** → turn off **Launch at login** (if enabled) → **Quit**. Drag **Claudial** from Applications to the Trash, and optionally remove `~/Library/Application Support/Claudial`.
 
-More detail, including what was tested: [docs/MACOS.md](docs/MACOS.md).
+More macOS details and verification notes: [docs/MACOS.md](docs/MACOS.md).
+
+</details>
 
 ---
 
-## Using it
+## Using Claudial
 
-### Windows
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="docs/images/windows/card-bars.png" width="315" alt="The card in bars view">
-    </td>
-    <td width="50%" valign="top">
-
-**Open the card:** click the pill, its taskbar button or the tray icon. Click anywhere else or press **Esc** to close it.
-
-**Move the pill:** drag it anywhere, even onto the taskbar. It remembers the spot.
-
-**Right-click the pill** for a menu: show details, refresh now, pill style, reset position, open the data folder, quit.
-
-**In the card:**
-- the button at the top switches between **rings** and **bars**
-- **⚙** opens settings
-- **‹ ›** pages the heatmap back up to 4 weeks; hover a cell for its numbers
-
-**Reading the card:** see [What the numbers mean](#what-the-numbers-mean).
-
-**Shows only while you use Claude** (on by default): the pill appears while a Claude window has focus or Claude Code is working, and hides 5 minutes after. The tray icon and alerts keep working while it's hidden.
-
-  </td>
-  </tr>
-</table>
-
-### macOS
+### Everyday controls
 
 <table>
   <tr>
-    <td width="50%" valign="top">
-      <img src="docs/images/macos/card-bars.png" width="315" alt="The card on macOS in bars view">
+    <td width="46%" valign="top" align="center">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/windows/card-bars.png">
+        <source media="(prefers-color-scheme: light)" srcset="docs/images/windows/card-bars-light.png">
+        <img src="docs/images/windows/card-bars.png" width="300" alt="Claudial details card in bars view">
+      </picture>
+      <br><sub>Bars view (toggle between Rings and Bars at the top right)</sub>
     </td>
-    <td width="50%" valign="top">
+    <td width="54%" valign="top">
 
-**Open the card:** click the ring in the menu bar. Click anywhere else, the ring again, or press **Esc** to close it.
+**Opening & closing the card**
+- **Windows:** Click the glass pill, its taskbar button, or the system tray icon. Click outside or press **Esc** to close.
+- **macOS:** Click the ring in the menu bar. Click outside, click the ring again, or press **Esc** to close.
 
-**In the card:**
-- the button at the top switches between **rings** and **bars**
-- **⚙** opens settings, with **Done**, **Data folder** and **Quit** at the bottom
-- **↻** beside "Updated …" refreshes now (⌘R works too)
-- **‹ ›** pages the heatmap back up to 4 weeks; hover a cell for its numbers
+**Moving & quick menus**
+- **Drag the pill (Windows):** Move it anywhere on screen — even onto the taskbar. It remembers its spot.
+- **Right-click** the pill (Windows) or the card (macOS) for **Refresh now**, **Open data folder**, **Quit**, and (on Windows) pill style or position reset.
 
-**Right-click the card** for refresh now, open the data folder and quit.
-
-**On a short screen** the card leaves out the Claude Code activity section so it fits.
+**Inside the details card**
+- **Rings / Bars button** (top right) switches the layout style.
+- **⚙** opens Settings.
+- **‹ ›** browses your activity heatmap back up to **4 weeks**; hover any square for its numbers.
+- **↻** *(or `⌘R` on macOS)* refreshes now.
+- **Smart auto-hide (Windows):** By default, the pill appears while you're using Claude and hides 5 minutes after you stop — alerts and the tray icon stay active. *(On very short Mac screens, the activity section folds away automatically so the card fits comfortably.)*
 
   </td>
   </tr>
@@ -250,124 +248,118 @@ More detail, including what was tested: [docs/MACOS.md](docs/MACOS.md).
 
 ### What the numbers mean
 
-- **Session (5-hour):** how much of your current 5-hour allowance you've used. The window starts with your first message and resets 5 hours later; the card shows when.
-- **Weekly:** how much of your weekly allowance you've used, and when it resets.
-- **These two cover your whole Claude account.** They come from Anthropic and include claude.ai in a browser, the Claude apps and Claude Code, on every computer you use.
-- **Claude Code activity is only this computer's Claude Code.** It's counted from records Claude Code keeps on this computer, and it never leaves it. So the percentages can rise while this computer's activity stays the same: that just means you used Claude somewhere else. The token counts are an estimate for your own interest, not Anthropic's billing.
-- **5-hour timeline:** the solid line is what actually happened; the dashed line is a projection, never a measurement.
-- **Grey numbers with an amber dot** are the last values the widget knew. It couldn't update them; hover the pill or read the card's bottom line for why. See [Troubleshooting](#troubleshooting).
+- **Session (5-hour):** How much of your current 5-hour allowance you've used. The 5-hour window starts with your first message and resets 5 hours later.
+- **Weekly:** How much of your 7-day allowance you've used, and when it resets.
+- **Account-wide vs. this computer:** Your **Session %** and **Weekly %** come straight from Anthropic and cover your **entire Claude account** (claude.ai in browsers, desktop/mobile apps, and Claude Code on every machine). The **Claude Code activity** section (tokens today, 7-day total, tokens/min, heatmap) is counted **only from this computer's local Claude Code logs** and is a personal estimate — not Anthropic's billing. That's why percentages can rise while local activity stays flat if you used Claude on another device.
+- **5-hour timeline:** The **solid line** is measured history; the **dashed line** is a pace projection (never a measurement).
+- **Grey numbers with an amber dot:** The last values Claudial knew when it couldn't refresh. Hover the pill (Windows) or check the bottom line of the card (macOS) to see why.
 
 ---
 
 ## Settings
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
+Click **⚙** in the card to customize Claudial:
 
-**Windows** (⚙ in the card)
-- Pill style: bars, ring or text
-- Theme: Auto, Dark or Light
-- Start with Windows
-- Alerts at 75% and 90%, when a limit resets, and when you're on pace to hit it
-- Fade the pill when idle
-- Show only while using Claude
-- Hide during fullscreen apps
-- Taskbar button with progress
-- Refresh interval: 30 s to 5 min (2 min default)
+| Setting | Windows | macOS | Details |
+|---|:---:|:---:|---|
+| **Theme** | ✅ | ✅ | Auto (follow OS), Dark, or Light |
+| **App icon** | ✅ | ✅ | **Dark Glass** (default) or **Warm Light** — independent of app theme |
+| **Refresh interval** | ✅ | ✅ | Every 30 s to 5 min *(2 min default)* |
+| **Start / Launch at login** | ✅ | ✅ | On by default on Windows; opt-in on macOS |
+| **Pill style & visibility** | ✅ | — | Bars, ring, or text · Fade when idle · Show only while using Claude · Hide during fullscreen · Taskbar button with progress |
+| **Alerts** | ✅ | Not yet | Notify at 75% and 90%, on limit reset, and when on pace to hit 100% |
+| **Menu bar & model limits** | — | ✅ | Show weekly % next to session % in menu bar · Show per-model weekly limits |
 
-**macOS** (⚙ in the card)
-- Theme: Auto, Dark or Light
-- Launch at login
-- Show the weekly % next to the session % in the menu bar
-- Show per-model weekly limits
-- Refresh interval: 30 s to 5 min (2 min default)
+<details>
+<summary><b>Settings screenshots & where files are saved</b></summary>
+<br>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/windows/card-settings.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/windows/card-settings-light.png">
+    <img src="docs/images/windows/card-settings.png" width="280" alt="Settings on Windows">
+  </picture>
+  &nbsp;&nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/macos/card-settings.png">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/macos/card-settings-light.png">
+    <img src="docs/images/macos/card-settings.png" width="280" alt="Settings on macOS">
+  </picture>
+</p>
 
-**Where things are saved**
-
-| | Windows | macOS |
+| File | Windows (`%APPDATA%\Claudial`) | macOS (`~/Library/Application Support/Claudial`) |
 |---|---|---|
-| Folder | `%APPDATA%\ClaudeUsageWidget` | `~/Library/Application Support/ClaudeUsageWidget` |
-| Settings | `config.json` | `config.json` |
-| History for the forecast | `history.jsonl` | `history.jsonl` |
-| Log | `widget.log` | `widget.log` |
+| **Settings** | `config.json` | `config.json` |
+| **Forecast history** | `history.jsonl` | `history.jsonl` |
+| **Diagnostic log** | `widget.log` | `widget.log` |
 
-  </td>
-    <td width="50%" valign="top">
-      <img src="docs/images/windows/card-settings.png" width="315" alt="The settings view in the card on Windows">
-      <br><br>
-      <img src="docs/images/macos/card-settings.png" width="315" alt="The settings view in the card on macOS">
-    </td>
-  </tr>
-</table>
+</details>
 
 ---
 
 ## Troubleshooting
 
 <details>
-<summary><b>Nothing appears</b></summary>
+<summary><b>Nothing appears after opening Claudial</b></summary>
 
-- **Windows:** by default the pill only shows while you're using Claude. Open it from the Start menu or the tray icon. If it still doesn't appear, look at `%APPDATA%\ClaudeUsageWidget\widget.log`.
-- **macOS:** look for a ring in the menu bar. If your menu bar is crowded, it may be hidden behind the notch; quit a few menu bar apps or use a menu bar manager.
+- **Windows:** By default, the pill only shows while you're actively using Claude. Open it from the Start Menu or click the system tray icon to open the card. If it still doesn't appear, inspect `%APPDATA%\Claudial\widget.log`.
+- **macOS:** Look for a small ring in the menu bar. On notched MacBooks with a crowded menu bar, it may sit behind the notch — try closing a few menu bar items or using a menu bar manager.
+
 </details>
 
 <details>
-<summary><b>The numbers are grey with an amber dot</b></summary>
+<summary><b>Numbers are grey with an amber dot</b></summary>
 
-These are the last numbers the widget knew, kept visible but marked as out of date. Hover the pill (Windows) or open the card and read the line at the bottom (macOS) to see why:
+Claudial keeps your last known numbers visible while clearly marking them out of date. Hover the pill (Windows) or read the footer line in the card (macOS):
 
 | Reason | What to do |
 |---|---|
-| **Offline** / **Can't reach Anthropic** | Check that your internet works. Otherwise nothing: it retries after 10, 20, 40 and 80 seconds, and recovers on its own. |
-| **Sign-in expired** | Open a terminal and run `claude`. Claude Code renews its sign-in, and the widget picks it up by itself. If Claude Code asks you to log in, type `/login`. |
-| **Rate-limited, retrying** | Nothing. Anthropic asked it to slow down; it backs off and tries again. |
-| **Not signed in** | Do [Before you start](#before-you-start). The card shows the steps, and your numbers appear within seconds of `/login`. |
-| **Claude Code not set up** | Claude Code isn't installed yet (there's no Claude Code folder). Do [Before you start](#before-you-start). |
-| **Unexpected response** | Anthropic answered in a way the widget doesn't recognise. It keeps trying on its usual schedule; if it lasts more than a day, look for a newer version. |
-| **Keychain access was denied** (macOS) | You chose Deny when macOS asked. Click **Check again** in the card, then choose **Always Allow**. |
+| **Offline / Can't reach Anthropic** | Check your internet connection. Otherwise do nothing — it retries at 10 s, 20 s, 40 s, and 80 s and recovers automatically. |
+| **Sign-in expired** | Open a terminal and run `claude`. Claude Code renews its sign-in and Claudial picks it up automatically (run `/login` if Claude Code asks). |
+| **Rate-limited, retrying** | Nothing needed — Anthropic asked it to slow down, so it backs off and retries safely. |
+| **Not signed in** | Follow [Before you start](#before-you-start). Numbers appear within seconds of `/login`. |
+| **Claude Code not set up** | Claude Code isn't installed yet. Follow [Before you start](#before-you-start). |
+| **Unexpected response** | Anthropic returned an unfamiliar response format. Claudial keeps retrying; if it persists for over a day, check for an update. |
+| **Keychain access denied** *(macOS)* | Click **Check again** in the card, then choose **Always Allow**. |
+
 </details>
 
 <details>
 <summary><b>"Refresh now" seems to do nothing</b></summary>
 
-Refreshes are spaced at least 20 seconds apart, and paused while rate-limited, so clicking can't make a limit worse. The next one happens on its own.
+Manual refreshes are spaced at least **20 seconds** apart and paused while rate-limited so clicking repeatedly can't worsen a rate limit. The next update happens automatically.
+
 </details>
 
 <details>
 <summary><b>macOS: "The Keychain sign-in has no access token"</b></summary>
 
-Open Terminal, run `claude`, then `/login`. Signing in only through the Claude desktop app doesn't create a sign-in the widget can use.
+Open Terminal, run `claude`, and then `/login`. Signing in only through the Claude Desktop app does not create a Claude Code token.
+
 </details>
 
 <details>
-<summary><b>macOS: "ClaudeUsageWidget can't be opened"</b></summary>
+<summary><b>macOS "can't be opened" or Windows "Windows protected your PC"</b></summary>
 
-That's Gatekeeper, because the app isn't notarized. Follow step 3 of [Install on macOS](#install-on-macos). It's needed once per version.
-</details>
+Both builds are currently unsigned / unnotarized, triggering Gatekeeper (macOS) or SmartScreen (Windows). Follow step 3 under [Install on Windows](#install-on-windows) or [Install on macOS](#install-on-macos).
 
-<details>
-<summary><b>Windows: "Windows protected your PC"</b></summary>
-
-That's SmartScreen, because the app isn't code-signed. Click **More info → Run anyway**.
 </details>
 
 ---
 
 ## Privacy and security
 
-- **What leaves your computer:** only HTTPS requests to Anthropic, made with your existing Claude Code sign-in:
-  - `api.anthropic.com`: asks for your usage numbers (both platforms).
-  - `console.anthropic.com`, then `platform.claude.com` if that fails: **Windows only**, to renew the sign-in when it has expired, the same way Claude Code does it. The Mac app never renews it.
+- **Only talks to Anthropic over HTTPS**, using your existing Claude Code sign-in:
+  - `api.anthropic.com` — fetches your usage numbers (both platforms).
+  - `console.anthropic.com` (and `platform.claude.com` as fallback) — **Windows only**, to refresh an expired OAuth sign-in the same way Claude Code does. The macOS app never modifies or renews your token.
+- **No analytics, no tracking, no third-party servers.** Neither app follows HTTP redirects, so credentials can never be forwarded elsewhere.
+- **Your token** is never written to logs, shown on screen, or passed on a command line.
+- **Your password** is never asked for.
+- **On macOS**, Keychain access is strictly **read-only**.
+- **Local-only activity:** Claude Code logs (`~/.claude/projects`, respecting `CLAUDE_CONFIG_DIR`) are read locally and never leave your computer. *(Note: on macOS, apps launched from Finder don't inherit shell profile variables like `CLAUDE_CONFIG_DIR`.)*
 
-  There's no analytics, tracking or other server. Neither app follows a redirect, so the sign-in can't be passed on to another server.
-- **Your token** is never written to the log, shown on screen, or put on a command line.
-- **Your password** is never asked for. The widget has no login of its own.
-- **On macOS** the widget only *reads* Claude Code's sign-in from the Keychain and never changes it.
-- **Custom Claude Code folder:** if you set `CLAUDE_CONFIG_DIR`, both apps look for Claude Code's sign-in and activity there, as Claude Code does. On a Mac, an app opened from Finder doesn't see variables set in your shell profile.
-- **Claude Code activity** is read from Claude Code's local logs and never leaves your computer.
-
-> **Not an official Anthropic product.** The widget uses the same usage endpoint that Claude Code's `/usage` command uses. Anthropic doesn't document it, so a change on their side could break the widget until it's updated.
+> [!NOTE]
+> **Not an official Anthropic product.** Claudial uses the same usage endpoint as Claude Code's `/usage` command. Because Anthropic does not publicly document this endpoint, an upstream change could temporarily break fetching until Claudial is updated.
 
 ---
 
@@ -375,115 +367,102 @@ That's SmartScreen, because the app isn't code-signed. Click **More info → Run
 
 ```mermaid
 flowchart LR
-    CC["Claude Code<br/>(signed in once)"] -- "sign-in token" --> W["Claude Usage Widget"]
+    CC["Claude Code<br/>(signed in once)"] -- "sign-in token" --> W["Claudial"]
     W -- "every 2 minutes" --> API["api.anthropic.com<br/>usage endpoint"]
     API -- "session % · weekly % · reset times" --> W
-    LOGS["Claude Code logs<br/>~/.claude/projects"] -. "activity" .-> W
-    W --> UI["Pill and card<br/>or menu bar"]
-    W --> H["history.jsonl<br/>(forecast)"]
+    LOGS["Claude Code logs<br/>~/.claude/projects"] -. "local activity" .-> W
+    W --> UI["Glass pill & card<br/>or menu bar"]
+    W --> H["history.jsonl<br/>(pace forecast)"]
 ```
 
-- **Usage** comes from the same place as Claude Code's `/usage`. It's polled every 2 minutes by default, with longer waits when Anthropic rate-limits it and quick retries when you're offline.
-- **The forecast** fits a line to your last 30 minutes of usage and is paused whenever the data is stale.
-- **Waking from sleep** triggers a refresh right away.
-- **Windows** draws with Direct2D over Windows 11's acrylic glass. It's a single ~770 KB program using about 15 MB of memory and under 1% of one CPU core.
-- **macOS** is a native Swift app (SwiftUI and AppKit) with no dependencies.
+- **Polling & recovery:** Usage is polled every 2 minutes by default, with exponential backoff on rate limits, quick retries when offline, and an immediate refresh upon waking from sleep.
+- **Pace forecast:** Fits a line to your last 30 minutes of usage and pauses automatically whenever data goes stale.
+- **Native performance:** Windows renders with Direct2D over Windows 11 acrylic glass in a single **~1.3 MB** executable (measured idle: 12–17 MB of private memory, 0.5–2% of one CPU core). macOS is a pure **Swift / SwiftUI / AppKit** universal app with zero external dependencies.
 
 ---
 
 ## For developers
 
-<details open>
-<summary><b>Build, run and test</b></summary>
+<details>
+<summary><b>Build, demo switches, mock-network tests & Python fallback</b></summary>
 
-**Windows app** (`rust/`, needs Rust and the VS C++ build tools)
-
+**Windows app (`rust/`, requires Rust + VS C++ Build Tools)**
 ```powershell
 cd rust
 cargo build --release
 cargo test
-.\target\release\ClaudeUsageWidget.exe --demo      # fake numbers; never writes settings
+.\target\release\Claudial.exe --demo      # fake numbers; never writes settings
 ```
+Demo environment switches: `CUW_DEMO_OFFLINE=1` (goes stale after 25 s), `CUW_DEMO_STILL=1` (freezes values), `CUW_DEMO_SCENARIO=warn|crit|pending` (80%, 93%, or "reset · updating"), and `setup|signin|expired` (first-run screens; `denied` also supported on macOS).
 
-Demo switches (environment variables): `CUW_DEMO_OFFLINE=1` goes stale after 25 s, `CUW_DEMO_STILL=1` holds the values steady, `CUW_DEMO_SCENARIO=warn|crit|pending` shows 80%, 93% or "reset · updating", and `setup|signin|expired` shows the first-run screens (`denied` too on macOS).
-
-Network tests against a local stand-in for Anthropic's server, with a fake sign-in (quit the installed widget first):
-
+Run end-to-end mock network tests *(quit the installed widget first)*:
 ```powershell
-python rust\scripts\mock_network_test.py rust\target\release\ClaudeUsageWidget.exe
+python rust\scripts\mock_network_test.py rust\target\release\Claudial.exe
 ```
 
-**macOS app** (`macos/`, on a Mac with Xcode or the Command Line Tools)
-
+**macOS app (`macos/`, requires Xcode or Command Line Tools)**
 ```bash
 cd macos
 swift test
-swift run ClaudeUsageWidget --demo
+swift run ClaudeUsageWidget --demo   # the SwiftPM product keeps its old name
 bash scripts/build_app.sh 0.1.0 && bash scripts/make_dmg.sh 0.1.0
 ```
 
-**Python version** (`cuw/`, the original Windows app, kept as a fallback)
-
+**Icons (`assets/` & `macos/scripts/`)**
 ```powershell
-Install.bat          # sets up .venv and makes the Python version the installed one
+.venv\Scripts\python.exe assets\make_icon.py      # generates app-dark.ico, app-light.ico, and docs PNGs
+swift macos/scripts/make_icon.swift dark build/AppIcon-Dark.iconset   # on a Mac; build_app.sh runs it
+```
+
+**Python fallback (`cuw/`, original Windows implementation)**
+```powershell
+Install.bat          # sets up .venv and installs the Python fallback
 .venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
+
 </details>
 
 <details>
-<summary><b>Continuous integration and releases</b></summary>
+<summary><b>Cross-platform parity, CI & release pipeline</b></summary>
 
-- `.github/workflows/windows.yml` runs `cargo test` and a release build, and uploads the `.exe`.
-- `.github/workflows/macos.yml` runs `swift test`, builds a universal app, checks both architectures and the macOS 14 minimum, and builds and verifies an unsigned DMG.
-- Pushing a `v*` tag attaches both to a **draft** GitHub Release. Nothing is public until someone presses Publish.
-- No secrets or Apple Developer account are needed. The Mac app is ad-hoc signed only.
+- **Parity fixtures:** `shared/fixtures/parity_cases.json` defines rounding, time formatting, staleness rules, and forecast wording checked by both `cargo test` and `swift test` so Windows and macOS never drift apart. Change shared rules there first.
+- **CI workflows:** `.github/workflows/windows.yml` runs `cargo test` + release build; `.github/workflows/macos.yml` runs `swift test`, verifies universal `arm64` + `x86_64` binaries and macOS 14 minimum, and builds an ad-hoc signed DMG.
+- **Releases:** Pushing a `v*` tag (it must match `rust/Cargo.toml`'s version) uploads both artifacts to a **draft** GitHub Release (nothing goes public until manually published). No Apple Developer secrets are required.
+
 </details>
 
 <details>
-<summary><b>Both apps agree</b></summary>
+<summary><b>Project layout & architecture docs</b></summary>
 
-`shared/fixtures/parity_cases.json` is one table of rules: how percentages round, how times are written, when data counts as stale, how the forecast is worded. Both the Rust tests and the Swift tests check it, so the two apps can't drift apart. Change a rule there first, then in both apps.
-</details>
-
-<details>
-<summary><b>Further reading</b></summary>
-
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): architecture, design decisions, gotchas and change history
-- [rust/PLAN.md](rust/PLAN.md): the Rust port's plan, measurements and lessons
-- [docs/MACOS.md](docs/MACOS.md): the Mac app's design, sign-in and status
-- [docs/MACOS_TESTING.md](docs/MACOS_TESTING.md): the hands-on Mac test checklist
-- [CLAUDE.md](CLAUDE.md): short notes for coding agents
-</details>
-
----
-
-## Project layout
-
+```text
+rust/                       Windows app (native Rust — primary Windows build)
+  src/main.rs                 entry point: single instance, --demo, --install, --uninstall
+  src/app.rs                  windows, timers, menus, card & icon-theme wiring
+  src/model.rs                freshness, forecast, timeline (pure, tested)
+  src/data/                   usage client, history/forecast, Claude Code log scanner
+  src/ui/                     Direct2D drawing: pill, card, settings, theme, animation
+  src/alerts.rs               threshold, reset, and pace notifications
+  src/install.rs              self-installer & content-hashed shortcut icon switching
+macos/                      macOS menu bar app (native Swift / SwiftUI)
+  Sources/UsageCore/          shared logic mirroring rust/src/model.rs and data/
+  Sources/ClaudeUsageWidget/  the app: menu bar, details card, settings, Keychain sign-in
+  scripts/                    .app bundler, DMG builder, and dual-theme icon generator
+shared/fixtures/            cross-platform parity test fixtures
+cuw/                        original Python version (fallback)
+tests/                      Python unit tests
+assets/                     Dark Glass & Warm Light icons + generator script
+docs/                       architecture, macOS notes, test checklist, screenshots
+.github/workflows/          CI for Windows and macOS
 ```
-rust/                 Windows app (native Rust): the one that gets installed
-  src/main.rs           entry point: single instance, --demo, --install, --uninstall
-  src/app.rs            windows, timing, menus, card wiring
-  src/model.rs          what's shown: freshness, forecast, timeline (pure, tested)
-  src/data/             usage requests, history and forecast, Claude Code log scanner
-  src/ui/               Direct2D drawing: pill, card, settings, theme, animation
-  src/alerts.rs         threshold, reset and pace alerts
-  src/install.rs        the self-installer
-macos/                macOS menu bar app (Swift)
-  Sources/UsageCore/    shared logic, ported from rust/src/model.rs and data/
-  Sources/ClaudeUsageWidget/   the app: menu bar, details card, settings, sign-in
-  scripts/              build the .app, the DMG and the icon
-shared/fixtures/      rules both apps are tested against
-cuw/                  original Python version (fallback)
-tests/                Python unit tests
-assets/               app icon
-docs/                 architecture, macOS notes, test checklist, images
-.github/workflows/    CI for Windows and macOS
-```
+
+Further reading: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [rust/PLAN.md](rust/PLAN.md) · [docs/MACOS.md](docs/MACOS.md) · [docs/MACOS_TESTING.md](docs/MACOS_TESTING.md) · [CLAUDE.md](CLAUDE.md).
+
+</details>
 
 ---
 
 ## License
 
-[MIT](LICENSE). Not affiliated with or endorsed by Anthropic. "Claude" and "Claude Code" are Anthropic's names, used here only to say what the widget works with.
+[MIT](LICENSE). Not affiliated with or endorsed by Anthropic. *"Claude"* and *"Claude Code"* are trademarks of Anthropic, used here solely to describe compatibility.
 
-<p align="center"><sub>Screenshots use demo numbers and made-up activity.</sub></p>
+<p align="center"><sub>Screenshots use demo numbers and synthetic activity data.</sub></p>

@@ -50,7 +50,7 @@ struct CardView: View {
             Button("Refresh Now") { store.refreshNow() }
             Button("Open Data Folder") { NSWorkspace.shared.open(Paths.dataDir) }
             Divider()
-            Button("Quit Claude Usage Widget") { NSApp.terminate(nil) }
+            Button("Quit Claudial") { NSApp.terminate(nil) }
         }
         .background(WindowVisibility { visible in visibilityChanged(visible) })
         .background(EscToClose())
@@ -99,7 +99,7 @@ struct CardView: View {
     private var header: some View {
         HStack(spacing: 0) {
             Spark(color: t.brand).frame(width: 20, height: 20)
-            Text("Claude usage").font(.card(16.5, .bold)).padding(.leading, 9)
+            Text("Claudial").font(.card(16.5, .bold)).padding(.leading, 9)
             if let plan = m.plan {
                 chip(plan).padding(.leading, 9)
             }

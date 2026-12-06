@@ -46,9 +46,9 @@ Run it (the Python widget must be closed first, since they share a lock):
 ```
 cd rust
 cargo build --release
-target\release\ClaudeUsageWidget.exe --demo
+target\release\Claudial.exe --demo
 cargo test
-target\release\ClaudeUsageWidget.exe --install     (make it the installed app)
+target\release\Claudial.exe --install     (make it the installed app)
 ```
 **Phase 3 is done (2026-11-26): feature parity.**
 - **Activity:** the `LogScanner` port, three stat tiles with an explanatory tooltip, and the 4-week heatmap with paging, a shared colour scale, glow and a hover tooltip.
@@ -56,7 +56,7 @@ target\release\ClaudeUsageWidget.exe --install     (make it the installed app)
 - **Alerts:** 75/90 thresholds, the timely reset notice and the "limit ahead" pace alert. They're saved in `state.json` in the same shapes, so switching between the apps never repeats one.
 - **Taskbar button:** the ring icon, with `ITaskbarList3` progress that's green, amber "paused" at 75% and red at 90%. Clicking it toggles the card; closing it quits.
 - **Autostart:** the first real run switches it on, as the Python app does.
-- **Installer:** `ClaudeUsageWidget.exe --install` / `--uninstall`.
+- **Installer:** `Claudial.exe --install` / `--uninstall`.
 - **Tests:** 27, plus a timing test against the real logs that's normally skipped: `cargo test --release real_logs_timing -- --ignored --nocapture`.
 
 | Measured, same conditions | Python app | Rust app |
@@ -121,7 +121,7 @@ target\release\ClaudeUsageWidget.exe --install     (make it the installed app)
 - **Visibility rule:** one rule (`apply_visibility`) now covers both this and hiding in fullscreen.
 - **Verified with real focus changes:** it hides when idle, comes back when the Claude app gets focus, stays while Claude Code works, and returns when the card is opened.
 
-**Icon updates:** the installer names the icon file after its contents (`app-<hash>.ico`) and deletes older ones. Explorer caches shortcut icons by path, so reusing `app.ico` kept showing the old icon after a redesign.
+**Icon updates:** the installer names the icon file after its contents (`app-<theme>-<hash>.ico`, theme = the "App icon" setting) and deletes older ones; switching the setting does the same and repoints the shortcuts. Explorer caches shortcut icons by path, so reusing `app.ico` kept showing the old icon after a redesign.
 
 **Install / switch over** (`--install`):
 1. Copies the `.exe` and icon to `%LOCALAPPDATA%\Programs\ClaudeUsageWidget`.

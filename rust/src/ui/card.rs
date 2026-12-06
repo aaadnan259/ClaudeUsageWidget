@@ -259,7 +259,7 @@ impl CardView {
         spark(c, t, PAD_X, y + 5.0, 20.0);
         let tx = PAD_X + 20.0 + 9.0;
         let Some(fg) = c.solid_brush(t.fg) else { return };
-        let tw = c.text("Claude usage", 16.5, W700, tx, y, 200.0, 30.0, Align::Left, &fg, &[]);
+        let tw = c.text("Claudial", 16.5, W700, tx, y, 200.0, 30.0, Align::Left, &fg, &[]);
         if let Some(plan) = &m.plan {
             let pw = c.g.text_width(plan, 11.0, W600).ceil() + 16.0;
             let (px, ch) = (tx + tw + 9.0, 18.5);

@@ -65,7 +65,7 @@ jobs:
 
       - name: Smoke test
         run: |
-          APP=macos/build/ClaudeUsageWidget.app/Contents/MacOS/ClaudeUsageWidget
+          APP=macos/build/Claudial.app/Contents/MacOS/Claudial
           test "$("$APP" --version)" = "${{ steps.v.outputs.version }}"
           # the Intel slice too, through Rosetta when it's available on the runner
           arch -x86_64 "$APP" --version || echo "Rosetta not available; Intel slice not run"
@@ -78,7 +78,7 @@ jobs:
 
       - name: Architectures and deployment target
         run: |
-          BIN=macos/build/ClaudeUsageWidget.app/Contents/MacOS/ClaudeUsageWidget
+          BIN=macos/build/Claudial.app/Contents/MacOS/Claudial
           lipo "$BIN" -verify_arch arm64 x86_64
           test "$(lipo -archs "$BIN" | wc -w | tr -d ' ')" = "2"
           for a in arm64 x86_64; do
@@ -87,14 +87,14 @@ jobs:
             test "$minos" = "14.0"
           done
           # the only executable code in the bundle is that one binary (no frameworks or plug-ins)
-          test "$(find macos/build/ClaudeUsageWidget.app -type f -perm -u+x | wc -l | tr -d ' ')" = "1"
+          test "$(find macos/build/Claudial.app -type f -perm -u+x | wc -l | tr -d ' ')" = "1"
 
       - name: Package DMG
         run: bash macos/scripts/make_dmg.sh "${{ steps.v.outputs.version }}"
 
       - name: Verify DMG name and checksum
         run: |
-          NAME="ClaudeUsageWidget-v${{ steps.v.outputs.version }}-macOS-universal.dmg"
+          NAME="Claudial-v${{ steps.v.outputs.version }}-macOS-universal.dmg"
           test -f "macos/build/$NAME"
           # from inside the folder, as someone who downloaded both files would
           (cd macos/build && shasum -a 256 -c "$NAME.sha256")
@@ -106,23 +106,23 @@ jobs:
           hdiutil attach "$DMG" -nobrowse -readonly -mountpoint "$MNT"
           trap 'hdiutil detach "$MNT" -quiet' EXIT
           ls -la "$MNT"
-          test -d "$MNT/ClaudeUsageWidget.app"
+          test -d "$MNT/Claudial.app"
           test "$(readlink "$MNT/Applications")" = "/Applications"
           test -f "$MNT/How to install.txt"
-          test -f "$MNT/ClaudeUsageWidget.app/Contents/Resources/AppIcon.icns"
-          plutil -extract LSUIElement raw "$MNT/ClaudeUsageWidget.app/Contents/Info.plist" | grep -qx true
-          test "$(plutil -extract CFBundleShortVersionString raw "$MNT/ClaudeUsageWidget.app/Contents/Info.plist")" = "${{ steps.v.outputs.version }}"
-          codesign --verify --strict --verbose "$MNT/ClaudeUsageWidget.app"
+          for i in AppIcon AppIcon-Dark AppIcon-Light; do test -f "$MNT/Claudial.app/Contents/Resources/$i.icns"; done
+          plutil -extract LSUIElement raw "$MNT/Claudial.app/Contents/Info.plist" | grep -qx true
+          test "$(plutil -extract CFBundleShortVersionString raw "$MNT/Claudial.app/Contents/Info.plist")" = "${{ steps.v.outputs.version }}"
+          codesign --verify --strict --verbose "$MNT/Claudial.app"
           # ad-hoc only: there must be no Developer ID authority (never claim a real signature)
-          if codesign -dvv "$MNT/ClaudeUsageWidget.app" 2>&1 | grep -q "Authority="; then
+          if codesign -dvv "$MNT/Claudial.app" 2>&1 | grep -q "Authority="; then
             echo "unexpected signing authority: this build must be ad-hoc only"; exit 1
           fi
-          codesign -dv "$MNT/ClaudeUsageWidget.app" 2>&1 | grep -E "Signature=adhoc|flags="
-          "$MNT/ClaudeUsageWidget.app/Contents/MacOS/ClaudeUsageWidget" --version
+          codesign -dv "$MNT/Claudial.app" 2>&1 | grep -E "Signature=adhoc|flags="
+          "$MNT/Claudial.app/Contents/MacOS/Claudial" --version
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ClaudeUsageWidget-macOS-${{ steps.v.outputs.version }}
+          name: Claudial-macOS-${{ steps.v.outputs.version }}
           path: |
             macos/build/*.dmg
             macos/build/*.sha256
@@ -155,5 +155,5 @@ jobs:
         run: |
           TAG="$GITHUB_REF_NAME"
           gh release view "$TAG" >/dev/null 2>&1 ||
-            gh release create "$TAG" --draft --verify-tag --title "Claude Usage Widget $TAG" --notes-file .github/RELEASE_NOTES.md
+            gh release create "$TAG" --draft --verify-tag --title "Claudial $TAG" --notes-file .github/RELEASE_NOTES.md
           gh release upload "$TAG" dist/*.dmg dist/*.sha256 --clobber

@@ -1,7 +1,7 @@
 r"""End-to-end network tests against a local stand-in for Anthropic's server.
 
 Run (quit the installed widget first: it holds the single-instance lock):
-    python rust\scripts\mock_network_test.py rust\target\release\ClaudeUsageWidget.exe
+    python rust\scripts\mock_network_test.py rust\target\release\Claudial.exe
 
 
 The widget runs in real (non-demo) mode with an isolated data folder and a fake
@@ -205,7 +205,7 @@ time.sleep(20)
 lg = log()
 check("UI-thread crash restarts the widget", lg.count("restarting after the crash") - n0 == 1)
 check("a second crash within 2 min doesn't restart again", "crashed twice within 2 minutes: not restarting" in lg)
-subprocess.run(["taskkill", "/F", "/IM", "ClaudeUsageWidget.exe"], capture_output=True)
+subprocess.run(["taskkill", "/F", "/IM", os.path.basename(EXE)], capture_output=True)
 
 print(f"\n{sum(ok for _, ok in results)}/{len(results)} passed; test files in {tmp}")
 shutil.rmtree(tmp, ignore_errors=True)

@@ -5,7 +5,7 @@ edition = "2024"
 description = "Native Windows 11 taskbar widget for Claude plan limits"
 
 [[bin]]
-name = "ClaudeUsageWidget"
+name = "Claudial"
 path = "src/main.rs"
 
 [dependencies]

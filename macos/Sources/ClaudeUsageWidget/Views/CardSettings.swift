@@ -14,6 +14,9 @@ struct SettingsPanel: View {
             row("Theme") {
                 segments(\.theme, [(.auto, "Auto"), (.dark, "Dark"), (.light, "Light")])
             }
+            row("App icon") {
+                segments(\.iconTheme, [(.dark, "Dark"), (.light, "Light")])
+            }
             launchAtLogin
             row("Weekly % in the menu bar") { toggle(\.menuBarShowsWeekly, "Weekly % in the menu bar") }
             row("Per-model weekly limits", "When your plan has them") { toggle(\.showModelLimits, "Per-model weekly limits") }

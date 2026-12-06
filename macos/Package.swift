@@ -3,6 +3,8 @@
 import PackageDescription
 
 let package = Package(
+    // The app is called Claudial; the package and its targets keep their old names so
+    // `swift run ClaudeUsageWidget` and the source layout stay as they were.
     name: "ClaudeUsageWidget",
     platforms: [.macOS(.v14)],
     products: [
