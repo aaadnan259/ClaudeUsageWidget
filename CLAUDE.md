@@ -36,6 +36,7 @@ It's personal use for one user (Claude Pro, mostly Claude Code).
 - **Script messages to the host window (class `ClaudeUsageWidgetHost`):** `0x8003` opens the card, `0x8004` = Refresh now, `WM_CLOSE` quits.
 - **Sending `WM_CLOSE` to the host window from a script:** use Python ctypes, not PowerShell. PowerShell passes `$null` as an empty string, so `FindWindowW(class, "")` misses the window.
 - **Before testing against the real app:** an installed instance holds the single-instance lock, so a `--demo` launch just opens the real card. Quit or stop the installed one first.
+- **Installing from a Claude desktop session doesn't reach Windows:** the Claude app is packaged (MSIX), so the Run key, shortcuts and `%APPDATA%` files a session writes or reads are a private copy (docs gotcha 29). Ask the user to run `--install` from their own terminal; check startup with Windows' Shell-Core event log.
 
 ## Map
 - `claude_usage_widget.pyw`: entry point. Hands off to `.venv`, single instance, start-up error box.
