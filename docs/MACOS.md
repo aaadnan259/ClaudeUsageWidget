@@ -12,7 +12,7 @@ It lives in `macos/`. The Windows app (`rust/`) is unchanged.
 - [Roadmap](#roadmap)
 
 ## Install
-Download the DMG from [Releases](https://github.com/aaadnan259/Claudial/releases): `Claudial-vX.Y.Z-macOS-universal.dmg` (v1.0.0 is `ClaudeUsageWidget-v1.0.0-macOS-universal.dmg`). Builds between releases are the **Claudial-macOS-…** artifact of the newest green run under [Actions → macOS](https://github.com/aaadnan259/Claudial/actions/workflows/macos.yml) (sign in to GitHub to download).
+Download the DMG from [Releases](https://github.com/aaadnan259/Claudial/releases): `Claudial-vX.Y.Z-macOS-universal.dmg`. Builds between releases are the **Claudial-macOS-…** artifact of the newest green run under [Actions → macOS](https://github.com/aaadnan259/Claudial/actions/workflows/macos.yml) (sign in to GitHub to download).
 
 1. One file covers Apple Silicon and Intel; it needs macOS 14 (Sonoma) or later. To check a download, put the `.sha256` file next to it and run `shasum -a 256 -c <file>.sha256` in that folder.
 2. Open the DMG and drag **ClaudeUsageWidget** onto **Applications** with Finder.
@@ -253,7 +253,7 @@ Shown when there are no numbers at all; with cached numbers the card keeps showi
 - **App bundle:** `bash macos/scripts/build_app.sh <version>` → `macos/build/Claudial.app` (universal, ad-hoc signed; executable `Contents/MacOS/Claudial`; bundle identifier unchanged; icons drawn by `scripts/make_icon.swift`: `AppIcon.icns` = Dark Glass for Finder, plus `AppIcon-Dark.icns` / `AppIcon-Light.icns` for the "App icon" setting, which sets `NSApplication.applicationIconImage` and never touches the bundle). Not yet built or tested on a Mac after the Claudial rename (2026-12-06).
 - **DMG:** `bash macos/scripts/make_dmg.sh <version>` → `macos/build/Claudial-v<version>-macOS-universal.dmg` + `.sha256`.
 - **CI** (`.github/workflows/macos.yml`, `macos-15` runner): tests, build, smoke test (`--version` on both architectures, `--diagnose` with no sign-in must exit 2), DMG, a name and checksum check, artifact upload. The app's version and the DMG name come from the tag; a tag that isn't `vX.Y.Z` fails the build. **Pushing a tag `vX.Y.Z`** also attaches the DMG to a **draft** release for that tag; nothing is public until someone presses Publish on GitHub. CI also mounts the DMG and checks its contents, the ad-hoc signature, and that there is no Developer ID claim. No secrets or certificates are used.
-- **Windows CI** (`.github/workflows/windows.yml`): `cargo test`, release build, and on a tag attaches `Claudial-vX.Y.Z-windows-x64.exe` (`ClaudeUsageWidget-…` up to v1.0.0). It's new: there was no Windows CI before, and the local build and `--install` flow are unchanged.
+- **Windows CI** (`.github/workflows/windows.yml`): `cargo test`, release build, and on a tag attaches `Claudial-vX.Y.Z-windows-x64.exe`. It's new: there was no Windows CI before, and the local build and `--install` flow are unchanged.
 - **CI permissions:** both workflows run their build with a read-only token. A separate `release` job, which runs only on `v*` tags, gets `contents: write`. The macOS and Windows release jobs share a concurrency group, so they can't create two drafts for one tag. Third-party actions in `windows.yml` are pinned to commits. CI also checks that both slices exist and target macOS 14.0 (`minos`), and that the bundle has no executable code besides the one binary.
 - A signed/notarized build, if ever wanted, should be a separate optional workflow; this one must keep working without secrets.
 

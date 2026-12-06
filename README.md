@@ -131,7 +131,7 @@ That's it! If Claudial is already running, your numbers appear automatically wit
 
 ## Install on Windows
 
-1. Go to the **[Releases page](https://github.com/aaadnan259/Claudial/releases)** and download `Claudial-vX.Y.Z-windows-x64.exe` *(v1.0.0 and earlier are called `ClaudeUsageWidget-v…`; they install the same way, under the old name)*.
+1. Go to the **[Releases page](https://github.com/aaadnan259/Claudial/releases)** and download `Claudial-vX.Y.Z-windows-x64.exe`.
 2. Open **Terminal / PowerShell** in your Downloads folder *(right-click an empty spot in the folder → **Open in Terminal**)* and run:
    ```powershell
    .\Claudial-vX.Y.Z-windows-x64.exe --install
