@@ -7,7 +7,7 @@ use windows::Win32::Graphics::Dwm::*;
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::System::Registry::*;
 use windows::Win32::UI::Controls::MARGINS;
-use windows::Win32::UI::HiDpi::GetDpiForWindow;
+use windows::Win32::UI::HiDpi::{GetDpiForMonitor, GetDpiForWindow, MDT_EFFECTIVE_DPI};
 use windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{PCSTR, PCWSTR, w};
@@ -80,8 +80,15 @@ pub fn window_rect(hwnd: HWND) -> Rect {
     r.into()
 }
 
+/// The scale of the screen the window is on. Taken from the monitor, not the window:
+/// after a display-scale change Windows can take seconds, even minutes, to update a
+/// window's own DPI (GetDpiForWindow) and send it WM_DPICHANGED.
 pub fn dpi_scale(hwnd: HWND) -> f32 {
-    let d = unsafe { GetDpiForWindow(hwnd) };
+    let (mut x, mut y) = (0u32, 0u32);
+    let d = unsafe {
+        let mon = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+        if GetDpiForMonitor(mon, MDT_EFFECTIVE_DPI, &mut x, &mut y).is_ok() { x } else { GetDpiForWindow(hwnd) }
+    };
     if d == 0 { 1.0 } else { d as f32 / 96.0 }
 }
 

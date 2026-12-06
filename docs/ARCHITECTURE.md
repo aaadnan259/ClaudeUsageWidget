@@ -549,6 +549,7 @@ What's left: about 72 MB is Python plus .NET/WinForms, about 37 MB the WebView2 
 27. **Heatmap days start at `day_start()`** (`rust/src/data/logs.rs`), never `with_hour(0)` or a plain local midnight. In zones whose clocks skip midnight (Havana, Santiago) that time doesn't exist, and the old fallback to the current time moved the day boundaries. `compute_in(at, tz)` takes "today" from `at`, so tests can pin a date and a zone (`chrono-tz`, test-only).
 28. **No curl.exe outlives the widget.** `http_json` registers each request's curl in `IN_FLIGHT` (a duplicated process handle, released when the request ends), and the app calls `end_in_flight()` just before its `TerminateProcess`. Don't swap this for a kill-on-close job object: children would include the widget `--install` starts and a browser opened from the card, and those would die with it.
 29. **Don't install or check real settings from inside the Claude desktop app.** It's a packaged (MSIX) app: every command a Claude session runs, and every program it starts (`--install`, a widget launched with `Start-Process`), sees a private copy of HKCU and `%APPDATA%` under `%LOCALAPPDATA%\Packages\Claude_…\LocalCache`. A Run key or Start-menu shortcut written there is never seen by Windows, and reading `config.json`, `state.json` or `widget.log` there shows the private copy. `%LOCALAPPDATA%\Programs` isn't redirected. Run `--install` from your own terminal; check startup through Windows' own log (`Microsoft-Windows-Shell-Core/Operational`, events 9705–9708) and the process list.
+30. **Size the pill from its monitor's DPI, not the window's.** After a display-scale change Windows can take seconds or minutes to update `GetDpiForWindow` and send `WM_DPICHANGED` to the pill. `W::dpi_scale` reads `GetDpiForMonitor` for the window's monitor; `on_tick` re-places the pill as soon as that differs from `self.scale`; `WM_DPICHANGED` passes its own DPI to `place_pill_at` and is posted again (`WM_APP_DPI`) if the app is busy. Each change logs `scale changed to N%`.
 
 ---
 
@@ -800,6 +801,9 @@ Details and test notes: [MACOS.md](MACOS.md) ("v1.0 hardening (Mac)").
 - **Install message:** no longer tells everyone to run Install.bat to go back to the Python app; people who downloaded the exe don't have it.
 - **README:** uninstall says to quit the widget first (`--uninstall` leaves it running, so the folder couldn't be deleted). The troubleshooting table drops "No sign-in found", a label neither app shows, and adds "Unexpected response".
 - **Checked, no change needed:** install, update and uninstall in the installer's test mode; Option A with a CI artifact and the README's hash check; Option B from a fresh clone.
+
+### Pill follows scale changes at once (2026-12-05, branch `v1-pill-dpi`)
+- **Fixed:** the pill kept its old size for 6–45 s after a display-scale change, because Windows updates the window's DPI late (gotcha 30). It now reads the monitor's scale every second and uses the DPI in `WM_DPICHANGED`. Demo, 175 → 150 → 175%: resized within 0.7 s. `cargo test`: 58 passed.
 
 ### Windows manual checks (2026-12-05, branch `v1-windows-manual-checks`)
 - **Checked on the owner's PC:** display scaling 125/150/200/100% and back to 175% (card right every time; the pill ends up right but often 6–45 s late, open), the auto-hiding taskbar and Reset position, Wi-Fi off for 7¾ min (stale at once, retries 10/20/40/80 s, recovered 25 s after it returned), and a start by Windows 18 s after sign-in.
