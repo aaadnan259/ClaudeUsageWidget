@@ -162,7 +162,12 @@ Shown when there are no numbers at all; with cached numbers the card keeps showi
 
 **Clean install and log-in (same day, #17 CI build):** the owner installed the quarantined DMG from a new macOS user account and reports the "Set up Claude Code first" screen and everything else as expected. After logging back into their own account the widget started by itself (system log: loginwindow autolaunched it as a login item).
 
-**Still not checked:** heatmap paging through older weeks, Light on the real popover for this build, a per-item Keychain "Allow" once, macOS 14, Apple Silicon.
+**The `main` build installed (#22 CI build, `dcc98af`, same day):** replacing the copy that had been installed from the other test account first needed `sudo chown` back to the owner's account (Finder couldn't replace another user's app). Launch at login stayed on.
+- **Light:** card, heatmap tooltips and settings captured on the real popover.
+- **Heatmap paging:** with made-up logs for four weeks (`open --env CUW_PROJECTS_DIR=…`), back to the oldest week and forward; dates, totals and a hovered value matched.
+- **Sleep and wake:** asleep for 10.7 minutes; fetched 1 s after waking, without a click.
+
+**Still not checked:** a long overnight sleep, a per-item Keychain "Allow" once, a real sign-in with a custom `CLAUDE_CONFIG_DIR`, macOS 14, Apple Silicon.
 
 ## v1.0 hardening (Mac)
 **Changed**
