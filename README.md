@@ -95,7 +95,7 @@ If you use **Claude Pro** or **Claude Max**, your plan has two usage limits: a r
 | **Details card** | Rings or bars, pace forecast, 5-hour timeline, activity stats, heatmap, settings | Identical card in native macOS popover glass |
 | **Start at login** | Yes (*Start with Windows*, on by default) | Yes (*Launch at login*, turn on in Settings) |
 | **Alerts** | Yes (thresholds, pace, reset) | Not yet |
-| **Status** | The everyday app, in daily use | New; tested on an Intel Mac ([test notes](docs/MACOS.md#verified-vs-not-verified)) |
+| **Status** | The everyday app, in daily use | Native menu bar app (Intel & Apple Silicon) |
 
 ---
 
@@ -204,8 +204,6 @@ Reports where your sign-in was found *(never prints your token)* and prints your
 
 #### Uninstall (macOS)
 Click the menu bar ring → **⚙** → turn off **Launch at login** (if enabled) → **Quit**. Drag **Claudial** from Applications to the Trash, and optionally remove `~/Library/Application Support/Claudial`.
-
-More macOS details and verification notes: [docs/MACOS.md](docs/MACOS.md).
 
 </details>
 
@@ -384,7 +382,7 @@ flowchart LR
 ## For developers
 
 <details>
-<summary><b>Build, demo switches, mock-network tests & Python fallback</b></summary>
+<summary><b>Build, demo switches & mock-network tests</b></summary>
 
 **Windows app (`rust/`, requires Rust + VS C++ Build Tools)**
 ```powershell
@@ -410,14 +408,8 @@ bash scripts/build_app.sh 0.1.0 && bash scripts/make_dmg.sh 0.1.0
 
 **Icons (`assets/` & `macos/scripts/`)**
 ```powershell
-.venv\Scripts\python.exe assets\make_icon.py      # generates app-dark.ico, app-light.ico, and docs PNGs
+python assets\make_icon.py      # generates app-dark.ico, app-light.ico, and docs PNGs (requires Pillow)
 swift macos/scripts/make_icon.swift dark build/AppIcon-Dark.iconset   # on a Mac; build_app.sh runs it
-```
-
-**Python fallback (`cuw/`, original Windows implementation)**
-```powershell
-Install.bat          # sets up .venv and installs the Python fallback
-.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
 </details>
@@ -435,7 +427,7 @@ Install.bat          # sets up .venv and installs the Python fallback
 <summary><b>Project layout & architecture docs</b></summary>
 
 ```text
-rust/                       Windows app (native Rust — primary Windows build)
+rust/                       Windows app (native Rust)
   src/main.rs                 entry point: single instance, --demo, --install, --uninstall
   src/app.rs                  windows, timers, menus, card & icon-theme wiring
   src/model.rs                freshness, forecast, timeline (pure, tested)
@@ -448,14 +440,12 @@ macos/                      macOS menu bar app (native Swift / SwiftUI)
   Sources/ClaudeUsageWidget/  the app: menu bar, details card, settings, Keychain sign-in
   scripts/                    .app bundler, DMG builder, and dual-theme icon generator
 shared/fixtures/            cross-platform parity test fixtures
-cuw/                        original Python version (fallback)
-tests/                      Python unit tests
 assets/                     Dark Glass & Warm Light icons + generator script
-docs/                       architecture, macOS notes, test checklist, screenshots
+docs/                       architecture and screenshots
 .github/workflows/          CI for Windows and macOS
 ```
 
-Further reading: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [rust/PLAN.md](rust/PLAN.md) · [docs/MACOS.md](docs/MACOS.md) · [docs/MACOS_TESTING.md](docs/MACOS_TESTING.md) · [CLAUDE.md](CLAUDE.md).
+Further reading: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 </details>
 

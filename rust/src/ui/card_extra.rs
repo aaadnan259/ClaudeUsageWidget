@@ -1,5 +1,5 @@
-//! Card parts added in phase 3: the Claude Code activity section (stat tiles + 4-week
-//! heatmap with paging and a hover tooltip) and the settings panel. Ports of card.html.
+//! Claude Code activity section (stat tiles + 4-week heatmap with paging and hover tooltip)
+//! and the in-card settings panel.
 
 use super::card::{CW, CardView, Hit, PAD_X};
 use super::gfx::{Align, Canvas, Rgba};

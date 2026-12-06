@@ -1,7 +1,6 @@
 import Foundation
 
-// The view model: pure functions from fetched data to what the menu bar and popover show.
-// A direct port of rust/src/model.rs, including every honesty rule:
+// Pure view-model logic mapping fetched limits and history to menu bar and popover state:
 //   - one freshness() rule decides fresh / stale / none;
 //   - a window whose reset passed after the last fetch is "pending" ("—", not a stale %);
 //   - the forecast is paused whenever the data is stale;

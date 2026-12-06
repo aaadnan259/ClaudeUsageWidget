@@ -1,6 +1,6 @@
-//! V1_AUDIT section E: files changing under the scanner, many projects, and the heatmap
-//! across time zones, daylight-saving changes and a dataset with known answers.
-//! The same cases as macos/Tests/UsageCoreTests/ScannerRobustnessTests.swift.
+//! Scanner robustness tests: files changing under the scanner, many projects, and the heatmap
+//! across time zones, daylight-saving changes, and a dataset with known answers.
+//! Mirrors macos/Tests/UsageCoreTests/ScannerRobustnessTests.swift.
 
 use super::logs::Scanner;
 use super::now;

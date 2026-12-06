@@ -1,6 +1,5 @@
-//! The details card: header, limits (bars or rings), pace forecast, 5-hour timeline,
-//! Claude Code activity and footer, or the settings panel. A port of card.html.
-//! Coordinates are DIPs; the card is 360 wide and as tall as its content.
+//! Details card: header, limits (bars or rings), pace forecast, 5-hour timeline,
+//! Claude Code activity, footer, and settings panel. 360 DIP wide; height fits content.
 
 use super::anim::{Tween, pulse};
 use super::gfx::{Align, Canvas, Gfx};
@@ -635,7 +634,7 @@ fn spark(c: &Canvas, t: &Theme, x: f32, y: f32, size: f32) {
     }
 }
 
-/// Per-limit icons from card.html (24-unit boxes): stopwatch, bar chart, arrow.
+/// Per-limit icons (24-unit boxes): stopwatch, bar chart, arrow.
 fn row_icon(c: &Canvas, key: &str, x: f32, y: f32, size: f32, b: &ID2D1Brush) {
     let k = size / 24.0;
     let p = |px: f32, py: f32| (x + px * k, y + py * k);

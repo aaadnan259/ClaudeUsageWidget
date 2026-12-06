@@ -3,16 +3,14 @@ r"""Generates Claudial's app icons: Dark Glass (the default) and Warm Ceramic Li
 Writes:
   assets/app-dark.ico, assets/app-light.ico   multi-size Windows ICOs (16..256 px), embedded
                                               in Claudial.exe as icon resources 1 and 2
-  assets/app.ico                              a copy of app-dark.ico, for the Python fallback
   docs/images/icon-dark.png, icon-light.png   512x512 transparent PNGs for the README
 
 The macOS icon is drawn by macos/scripts/make_icon.swift with the same geometry.
 
-Run:  .venv\Scripts\python.exe assets\make_icon.py [preview-sheet.png]
+Run:  python assets\make_icon.py [preview-sheet.png]
 """
 import math
 import os
-import shutil
 import sys
 
 from PIL import Image, ImageDraw, ImageFilter
@@ -186,9 +184,6 @@ def build_all(preview=None):
         png_path = os.path.normpath(os.path.join(DOCS, f"icon-{variant}.png"))
         render(512, variant).save(png_path, format="PNG", optimize=True)
         print(f"wrote {ico_path} and {png_path}")
-    legacy = os.path.join(HERE, "app.ico")
-    shutil.copyfile(os.path.join(HERE, "app-dark.ico"), legacy)
-    print(f"wrote {legacy} (copy of app-dark.ico)")
     if preview:
         preview_sheet(rendered, preview)
 

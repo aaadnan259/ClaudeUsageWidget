@@ -1,6 +1,5 @@
-//! The pill above the taskbar: bars / ring / text styles, drawn with Direct2D.
-//! A port of pill.html: same sizes, spacing, colours and states (stale, pending, error dot,
-//! idle dimming, pulse at 90%+). Coordinates are DIPs.
+//! Floating pill above the taskbar: bars, ring, and text styles drawn with Direct2D.
+//! Supports stale, pending, error dot, idle dimming, and 90%+ pulse states. Coordinates are DIPs.
 
 use super::anim::{Tween, pulse};
 use super::gfx::{Align, Canvas, Rgba};
@@ -61,7 +60,7 @@ impl PillView {
         self.bars.iter().any(Tween::running) || self.ring.running() || self.dim.running() || self.pulsing(m)
     }
 
-    /// Hover text (the HTML pill's body title).
+    /// Hover tooltip text.
     pub fn tooltip(m: &Model) -> String {
         match m.fresh.state {
             FreshState::Stale => format!("{} · {}", m.fresh.reason, m.fresh.label),
@@ -122,7 +121,7 @@ impl PillView {
             return c.solid_brush(t.fg);
         }
         let (c1, c2, _) = t.level(lv);
-        // CSS linear-gradient(120deg, c1, c2) across the text box.
+        // Diagonal gradient across the text box.
         c.linear(x, y + h * 0.2, x + w, y + h * 0.8, &[(0.0, c1), (1.0, c2)])
     }
 

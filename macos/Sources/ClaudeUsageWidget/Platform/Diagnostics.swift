@@ -1,7 +1,7 @@
 import Foundation
 import UsageCore
 
-/// `ClaudeUsageWidget --diagnose`: the Phase 1 proof. Answers, in a terminal:
+/// `Claudial --diagnose`: checks sign-in and connectivity in a terminal:
 ///   1. Can the existing Claude Code sign-in be found, and where?
 ///   2. Is it expired?
 ///   3. Does the usage endpoint accept it, and which windows does it return?

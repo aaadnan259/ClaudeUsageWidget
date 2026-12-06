@@ -1,5 +1,5 @@
-//! Small animation helpers: eased tweens like the CSS `transition: … 1s
-//! cubic-bezier(.2,.8,.2,1)`, and a pulse. Windows only redraw at 60 fps while one runs.
+//! Animation helpers: eased cubic-bezier tweens and a 90%+ pulse.
+//! Windows only redraws at 60 fps while an animation is running.
 
 use std::time::{Duration, Instant};
 
@@ -70,7 +70,7 @@ impl Tween {
     }
 }
 
-/// CSS `@keyframes pulse { 0%,100% {opacity 1} 50% {opacity .55} }` over 1.6 s, ease-in-out.
+/// Smooth ease-in-out pulse between 1.0 and 0.55 opacity over 1.6 s.
 pub fn pulse(since: Instant) -> f32 {
     let p = (since.elapsed().as_secs_f32() % 1.6) / 1.6;
     let tri = if p < 0.5 { p * 2.0 } else { (1.0 - p) * 2.0 };

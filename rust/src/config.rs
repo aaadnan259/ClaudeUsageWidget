@@ -1,5 +1,4 @@
-//! Paths, settings (config.json), runtime state (state.json) and the log file.
-//! Same files and formats as the Python app, so the two can be swapped freely.
+//! Paths, settings (config.json), runtime state (state.json), and the rotating log file.
 
 use serde_json::{Map, Value, json};
 use std::fs;
@@ -9,8 +8,7 @@ use std::sync::{Mutex, OnceLock};
 
 /// The app's name on disk: `%APPDATA%\Claudial`, `%LOCALAPPDATA%\Programs\Claudial\Claudial.exe`.
 pub const APP: &str = "Claudial";
-/// The name before the Claudial rebrand. The data folder of that name is copied once into
-/// the new one (see `migrate_legacy`); the Python fallback still uses it.
+/// Legacy folder name before the Claudial rename, copied once into the new one (see `migrate_legacy`).
 pub const LEGACY_APP: &str = "ClaudeUsageWidget";
 /// Identifiers that deliberately keep the old name, so an upgrade replaces the running copy
 /// and the "Start with Windows" entry instead of adding a second one, and pinned taskbar
@@ -37,9 +35,8 @@ pub fn data_dir() -> PathBuf {
 /// Files carried over from the pre-rename data folder. widget.log starts afresh.
 const MIGRATED_FILES: [&str; 3] = ["config.json", "state.json", "history.jsonl"];
 
-/// One-time move to the new name: if `new` has no config.json yet and `old` exists, copy
-/// the settings, state and history across, so an upgrade keeps them. Copies, never moves:
-/// the old folder stays as it was (the Python fallback reads it). Returns whether it copied.
+/// One-time migration: if `new` has no config.json yet and `old` exists, copy
+/// settings, state, and history across (leaving the old folder untouched). Returns whether it copied.
 pub fn migrate_legacy(old: &std::path::Path, new: &std::path::Path) -> bool {
     if new.join("config.json").exists() || !old.is_dir() {
         return false;
@@ -313,7 +310,7 @@ impl Store {
 // ------------------------------------------------------------------ log
 static LOG_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 
-/// Append a line to widget.log (rotates at 512 KB, like the Python RotatingFileHandler).
+/// Append a line to widget.log (rotates at 512 KB).
 /// Never pass secrets here.
 pub fn log(msg: &str) {
     if cfg!(test) {

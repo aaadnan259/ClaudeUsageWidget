@@ -16,3 +16,6 @@ rust/target/
 macos/.build/
 macos/build/
 macos/.swiftpm/
+
+# Local dev cheat sheet
+CLAUDE.md

@@ -1,7 +1,7 @@
 import Foundation
 
-/// Text formatting shared by the menu bar, popover and alerts. A port of the `fmt_*`
-/// helpers in rust/src/model.rs; shared/fixtures/parity_cases.json checks both.
+/// Text formatting shared by the menu bar and popover; verified against
+/// shared/fixtures/parity_cases.json.
 public enum Fmt {
     public static func tokens(_ n: Double) -> String {
         if n >= 1e9 { return String(format: "%.1fB", n / 1e9) }

@@ -1,11 +1,8 @@
-//! `Claudial.exe --install` / `--uninstall`: make the native build the installed app.
-//! Copies the .exe (and icon) to %LOCALAPPDATA%\Programs\Claudial, creates Start menu +
-//! Desktop shortcuts carrying the app's AppUserModelID (so a pinned shortcut and the
-//! running widget share one taskbar icon), points "Start with Windows" at it, then closes a
-//! running widget (Python or Rust, either name) and starts the installed one.
-//! Upgrading from "Claude Usage Widget": its shortcuts are removed, the Run value (same
-//! name) is pointed at the new exe, and the old Programs\ClaudeUsageWidget folder is left.
-//! Going back to the Python app: run Install.bat again.
+//! `Claudial.exe --install` / `--uninstall`: installs to %LOCALAPPDATA%\Programs\Claudial,
+//! creates Start menu + Desktop shortcuts carrying the app's AppUserModelID (so a pinned
+//! shortcut and the running widget share one taskbar icon), updates "Start with Windows",
+//! closes any running instance, and launches the installed copy.
+//! Upgrades remove legacy "Claude Usage Widget" shortcuts and reuse the Run value name.
 
 use crate::config::{APP, AUMID};
 use crate::logf;
@@ -134,7 +131,7 @@ fn message(text: &str, error: bool) {
     }
 }
 
-/// Ask any running widget (Python or Rust: same host window class) to quit.
+/// Ask any running instance (matching host window class) to quit.
 fn close_running() {
     unsafe {
         for _ in 0..20 {
@@ -172,8 +169,7 @@ pub fn install() {
         }
         if !t.test {
             let cmd = wide(&format!("\"{}\"", exe.display()));
-            // The Run value keeps its pre-rebrand name, so this replaces an old entry
-            // (Rust or Python) rather than adding a second one.
+            // Reuse the legacy Run value name so upgrades replace the existing entry instead of duplicating it.
             unsafe {
                 use windows::Win32::System::Registry::{HKEY_CURRENT_USER, REG_SZ, RegSetKeyValueW};
                 RegSetKeyValueW(HKEY_CURRENT_USER, w!(r"Software\Microsoft\Windows\CurrentVersion\Run"), crate::winutil::RUN_VALUE,
@@ -186,7 +182,6 @@ pub fn install() {
     match result {
         Ok(exe) => {
             logf!("installed {}", exe.display());
-            // No mention of the Python fallback (Install.bat): people who downloaded the .exe don't have it.
             message(&format!("Installed to\n{}\n\nShortcuts are in the Start menu and on the Desktop, and it starts with Windows.", exe.display()), false);
         }
         Err(e) => {

@@ -33,9 +33,8 @@ extension AppSettings.Theme {
     }
 }
 
-/// Applies the theme to the window that hosts the view. `.preferredColorScheme` alone
-/// didn't reach the MenuBarExtra window on a Dark-mode Mac with Light chosen (Intel Mac
-/// test, 2026-12-01): the window's own material stayed dark.
+/// Applies the theme to the hosting NSWindow. `.preferredColorScheme` alone doesn't
+/// reach the MenuBarExtra popover material when overriding Dark mode to Light.
 struct WindowAppearance: NSViewRepresentable {
     let theme: AppSettings.Theme
 

@@ -1,5 +1,5 @@
-//! Claude Usage Widget — native Rust port. Entry point: process setup, single instance,
-//! crash logging, then the app's message loop.
+//! Claudial — entry point: process setup, single instance, crash recovery,
+//! and the app's message loop.
 #![cfg_attr(not(test), windows_subsystem = "windows")]
 // Drawing helpers take position, size, alignment, colour and runs; a parameter struct
 // for each would only add noise.
@@ -66,7 +66,7 @@ fn main() {
             if install { install::install() } else { install::uninstall() }
             return;
         }
-        // Same mutex as the Python app: the two can never run (and poll the API) together.
+        // Legacy mutex name kept so upgrades replace any running instance instead of double-polling.
         // After a crash restart, give the old process a moment to finish exiting.
         let mut _mutex = CreateMutexW(None, false, w!("Local\\ClaudeUsageWidget"));
         let mut tries = 0;
