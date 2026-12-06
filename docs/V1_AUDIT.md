@@ -38,7 +38,7 @@ Status key:
 | A3 | Activity lines with no ids collapsed into one event | DONE | Keyed by content (Windows: in-memory hash; Mac: SHA-256). Tests on both. |
 | A4 | Account plan % vs this device's Claude Code activity | DONE on both (Windows #13, Mac #14) | Phase 4, see §2-B |
 | O1 | Guided first run | DONE in code on both (#6, #10), and tested on a real Mac (#12); still to test: the Mac "not set up" screen, and a first run by a non-technical user | Phase 3, see §2-A |
-| T1 | Rust tests | DONE | `cargo test`: 57 passed, 1 ignored (branch `v1-rust-scanner-tests`; 47 at `63c80d4`). Release build: `mock_network_test.py` 12/12, `first_run_test.py` 6/6, `expired_signin_test.py` 8/8. Windows CI passed on #13. |
+| T1 | Rust tests | DONE | `cargo test`: 58 passed, 1 ignored (branch `v1-windows-platform-checks`, 2026-12-05; 57 in #23, 47 at `63c80d4`). Release build: `mock_network_test.py` 12/12, `first_run_test.py` 6/6, `expired_signin_test.py` 8/8. Windows CI passed on #13. |
 | T2 | Swift tests | DONE | `swift test`: 69 passed (Intel Mac, and macOS CI on #20) |
 | T3 | Windows CI hadn't run since `c293676` | DONE | passed on `cf957bd` |
 | T4 | Regression tests for S1, S2, A3 | DONE | see S1, S2, A3 |
@@ -86,7 +86,7 @@ Done on both: Windows in #13, the Mac in #14, with the same words ("PC" / "Mac";
 ### D. Windows verification
 - [ ] Clean install on a PC that never had the widget
 - [x] Upgrade from an older version. Evidence: owner's PC, 2026-12-04, `881c4ab` → `63c80d4` with `--install`: the running copy was replaced and restarted, `config.json` byte-identical afterwards (no BOM), first poll clean, no warnings.
-- [ ] Uninstall and cleanup
+- [ ] Uninstall and cleanup. In the installer's test mode (`CUW_INSTALL_TEST`, a temporary folder; branch `v1-windows-platform-checks`, 2026-12-05): install made the exe, the icon and both shortcuts (target and icon checked), a second install kept the same files, and `--uninstall` removed the shortcuts and left the program and settings, as its message says. **Fixed (README):** `--uninstall` doesn't quit a running widget, so deleting the folder afterwards failed; the README now says to quit first. **Fixed (install message):** it told everyone to run Install.bat to go back to the Python version, which downloaders don't have. Not run: removing the real `Run` key (test mode skips it), owner's call.
 - [x] Start menu and desktop shortcuts: created by `--install` and pointing at `%LOCALAPPDATA%\Programs\ClaudeUsageWidget\ClaudeUsageWidget.exe` (owner's PC, 2026-12-04). Launching from them after a reboot not re-checked.
 - [ ] Start with Windows: the `Run` key is set to the installed exe (owner's PC, 2026-12-04); a start after sign-in not yet observed.
 - [ ] Sign-in expiry and recovery: mock-server journey only (`expired_signin_test.py` 8/8), not on a real account
@@ -95,7 +95,7 @@ Done on both: Windows in #13, the Mac in #14, with the same words ("PC" / "Mac";
 - [ ] Taskbar on other edges
 - [ ] Auto-hiding taskbar
 - [ ] DPI scaling (100/125/150/200%)
-- [ ] No processes left after Quit
+- [x] No processes left after Quit (branch `v1-windows-platform-checks`, 2026-12-05): `WM_CLOSE`, pill menu → Quit, tray menu → Quit and card settings → Quit each end the process (the menus opened and chosen through their own windows). **Fixed:** quitting while a request was in flight left its `curl.exe` running up to 20 s (seen: 13 s more). The widget now keeps a handle to each request's curl and ends it on exit (`end_in_flight`, test `quitting_ends_a_request_in_flight`); against a mock server that holds the request, nothing is left. `mock_network_test.py` 12/12, `first_run_test.py` 6/6, `expired_signin_test.py` 8/8 on the fixed build.
 - Automated coverage so far: unit tests, and the mock network test (renewal, 401/403/429, offline retries, crash restart).
 
 ### E. Activity scanner robustness
@@ -133,7 +133,7 @@ Mac tests are in `ScannerRobustnessTests.swift` (2026-12-05, `swift test` on the
 - [x] `docs/images/windows/` and `docs/images/macos/`. Windows done (#16): retaken from `63c80d4` with the Phase 4 labels, dark and light, first-run screens, pill states, from made-up logs (`rust/scripts/readme_screenshots.py`). Mac done in #17.
 - [x] README gives both platforms equal weight (branch `v1-phase5-readme-mac`): the top shows the Windows and Mac cards side by side, and the Mac menu bar states sit beside the pill states; "Before you start", "Using it" and "Settings" each show both; the platform table splits start at login (both) from alerts (Windows only); Mac install says to allow it again for each new version and mentions Launch at login.
 - [x] Non-technical walkthrough in the README: plain-language setup, the desktop-app note, account vs this computer, expired and offline help
-- [ ] Every install and troubleshooting step checked
+- [ ] Every install and troubleshooting step checked. Windows (branch `v1-windows-platform-checks`, 2026-12-05): Option A with the CI artifact of `18e095f` (named `ClaudeUsageWidget-dev-windows-x64.exe`, version 0.1.0; the README's PowerShell hash check prints `True` against a `.sha256` made the release job's way; installed in test mode and ran). Option B from a fresh clone of `main`: builds in 54 s. Uninstall: see D. Troubleshooting: every reason in the table checked against the app's wording and timings (offline retries 10/20/40/80 s, 20 s refresh spacing, the 429 back-off); **fixed:** "No sign-in found" isn't a label either app shows (both say "Not signed in"), and "Unexpected response" was missing. Not checked: the SmartScreen prompt (a `gh` download has no download mark, so Windows doesn't warn), a browser download, and the Mac steps (the Mac's).
 - [x] LICENSE: MIT
 - [x] Windows release checksum: the release job writes `<exe>.sha256` as `<hash>  <file name>` (the Mac's format) and uploads it. Evidence: the same command run locally on the release exe; `sha256sum -c` says OK and PowerShell `Get-FileHash` matches. Not yet run in CI (needs a tag).
 - [x] macOS DMG checksum instructions checked: `shasum -a 256 -c` on the pair downloaded in a browser from the #17 CI run says OK (Intel Mac, 2026-12-05).

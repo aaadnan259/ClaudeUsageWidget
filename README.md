@@ -152,11 +152,12 @@ To update later: `git pull`, `cargo build --release`, then `--install` again. It
 
 ### Uninstall (Windows)
 
-```powershell
-& "$env:LOCALAPPDATA\Programs\ClaudeUsageWidget\ClaudeUsageWidget.exe" --uninstall
-```
-
-This removes the shortcuts and the start-with-Windows entry. Then delete the folder `%LOCALAPPDATA%\Programs\ClaudeUsageWidget`, and if you want your settings and history gone too, `%APPDATA%\ClaudeUsageWidget`.
+1. Quit the widget: right-click the pill or the tray icon → **Quit**.
+2. Remove the shortcuts and the start-with-Windows entry:
+   ```powershell
+   & "$env:LOCALAPPDATA\Programs\ClaudeUsageWidget\ClaudeUsageWidget.exe" --uninstall
+   ```
+3. Delete the folder `%LOCALAPPDATA%\Programs\ClaudeUsageWidget`. If you want your settings and history gone too, delete `%APPDATA%\ClaudeUsageWidget`.
 
 ---
 
@@ -321,8 +322,9 @@ These are the last numbers the widget knew, kept visible but marked as out of da
 | **Offline** / **Can't reach Anthropic** | Check that your internet works. Otherwise nothing: it retries after 10, 20, 40 and 80 seconds, and recovers on its own. |
 | **Sign-in expired** | Open a terminal and run `claude`. Claude Code renews its sign-in, and the widget picks it up by itself. If Claude Code asks you to log in, type `/login`. |
 | **Rate-limited, retrying** | Nothing. Anthropic asked it to slow down; it backs off and tries again. |
-| **No sign-in found** / **Not signed in** | Do [Before you start](#before-you-start). The card shows the steps, and your numbers appear within seconds of `/login`. |
+| **Not signed in** | Do [Before you start](#before-you-start). The card shows the steps, and your numbers appear within seconds of `/login`. |
 | **Claude Code not set up** | Claude Code isn't installed yet (there's no Claude Code folder). Do [Before you start](#before-you-start). |
+| **Unexpected response** | Anthropic answered in a way the widget doesn't recognise. It keeps trying on its usual schedule; if it lasts more than a day, look for a newer version. |
 | **Keychain access was denied** (macOS) | You chose Deny when macOS asked. Click **Check again** in the card, then choose **Always Allow**. |
 </details>
 

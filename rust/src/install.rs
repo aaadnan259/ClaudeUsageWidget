@@ -145,8 +145,8 @@ pub fn install() {
     match result {
         Ok(exe) => {
             logf!("installed {}", exe.display());
-            message(&format!("Installed to\n{}\n\nShortcuts are in the Start menu and on the Desktop, and it starts with Windows.\n\n\
-                              To go back to the Python version, run Install.bat in the project folder.", exe.display()), false);
+            // No mention of the Python fallback (Install.bat): people who downloaded the .exe don't have it.
+            message(&format!("Installed to\n{}\n\nShortcuts are in the Start menu and on the Desktop, and it starts with Windows.", exe.display()), false);
         }
         Err(e) => {
             logf!("ERROR install: {e}");
