@@ -31,7 +31,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture, TR
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{PCWSTR, w};
 
-pub const HOST_CLASS: PCWSTR = w!("ClaudeUsageWidgetHost"); // same as the Python app
+pub const HOST_CLASS: PCWSTR = w!("ClaudeUsageWidgetHost"); // kept under legacy name for upgrade continuity
 pub const WM_APP_UPDATE: u32 = 0x8001;
 pub const WM_APP_SHOW: u32 = 0x8003;
 /// Same as the menu's "Refresh now" (scripts and tests).
@@ -219,7 +219,7 @@ pub fn run(demo: bool) -> windows::core::Result<()> {
             taskbar_button_created: RegisterWindowMessageW(w!("TaskbarButtonCreated")),
             last_used: now(), hidden_idle: false, pill_shown: false, // shown for a while at start
         };
-        // First real run: start with Windows (like the Python app); the user can turn it off.
+        // First real run: enable Start with Windows by default; the user can turn it off.
         if !demo && !store.state.lock().unwrap().get("autostart_initialized").and_then(Value::as_bool).unwrap_or(false) {
             if let Err(e) = W::set_autostart(true) {
                 logf!("WARNING autostart: {e}");
@@ -606,7 +606,7 @@ impl App {
     }
 
     /// A reset just passed: fetch the new window once (not every second while the API
-    /// still reports the old reset time). Same rule as the Python check_alerts.
+    /// still reports the old reset time).
     fn reset_boundary_refresh(&mut self) {
         let lim = self.limits.snapshot();
         if lim.status != "ok" {
@@ -845,8 +845,7 @@ impl App {
         unsafe {
             let _ = ShowWindow(self.card, SW_SHOW);
             let _ = SetForegroundWindow(self.card);
-            // Fallback for when Windows refuses focus: watch for clicks outside (as the
-            // Python app does), so the card still closes like a flyout.
+            // Fallback when Windows refuses focus: watch for clicks outside so the card still closes.
             SetTimer(Some(self.card), CARD_WATCH_TIMER, 50, None);
         }
         self.watch_was_down = true;

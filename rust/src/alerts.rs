@@ -1,6 +1,5 @@
-//! Limit alerts: thresholds (75/90, once per window, saved so restarts don't repeat them),
-//! a timely reset notice, and the "limit ahead" pace alert. Same rules and the same
-//! state.json shapes as the Python check_alerts.
+//! Limit alerts: thresholds (75/90%, once per window), timely reset notices,
+//! and "limit ahead" pace alerts, persisted in state.json across restarts.
 
 use crate::config::Store;
 use crate::data::fetch::LimitsSnapshot;

@@ -3,12 +3,11 @@ import Foundation
 /// Seconds in the 5-hour session window.
 public let fiveHours: Double = 5 * 3600
 
-/// Seconds since the Unix epoch (like Rust's `data::now()`).
+/// Seconds since the Unix epoch.
 public func epochNow() -> Double { Date().timeIntervalSince1970 }
 
-/// ISO-8601 parse; times without an offset are UTC. Accepts a space instead of `T`
-/// and any number of fractional digits (the API sends microseconds). Same rules as
-/// Rust's `data::parse_iso`.
+/// ISO-8601 parse; naive timestamps are treated as UTC. Accepts a space instead of `T`
+/// and arbitrary fractional digits (the API sends microseconds).
 public func parseISO(_ raw: String?) -> Date? {
     guard let raw else { return nil }
     let s = Array(raw.trimmingCharacters(in: .whitespaces).utf8)
@@ -84,7 +83,7 @@ public func formatISO(_ date: Date) -> String {
 }
 
 /// Stable id for a limit window: reset times jitter by seconds between polls, so they're
-/// compared in 10-minute buckets (ties to even, matching the ids the other apps store).
+/// compared in 10-minute buckets (ties to even, matching stored window ids).
 /// Never compare raw `resets_at` values.
 public func resetKey(_ date: Date?) -> String {
     guard let date else { return "" }

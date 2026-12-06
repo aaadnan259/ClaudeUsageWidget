@@ -2,8 +2,8 @@ import AppKit
 import SwiftUI
 import UsageCore
 
-/// The details card: header, limits (rings or bars), pace forecast, 5-hour timeline,
-/// Claude Code activity and footer, or the settings panel. A port of rust/src/ui/card.rs.
+/// Details card: header, limits (rings or bars), pace forecast, 5-hour timeline,
+/// Claude Code activity, footer, and settings panel.
 struct CardView: View {
     @ObservedObject var store: UsageStore
     /// Still image: everything drawn at its final value, on an opaque background.

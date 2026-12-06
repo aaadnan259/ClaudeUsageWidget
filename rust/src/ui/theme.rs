@@ -1,4 +1,4 @@
-//! The glass.css design tokens as colours, for dark and light themes.
+//! Dark and light theme color palettes.
 
 use super::gfx::Rgba;
 use crate::model::Level;
@@ -21,7 +21,7 @@ pub struct Theme {
     pub body: Rgba,
 }
 
-/// Over the live acrylic the tint can be lighter than over the old pre-blurred screenshot.
+/// Scale tint alpha down so live DWM acrylic shows through cleanly.
 const TINT_OVER_ACRYLIC: f32 = 0.55;
 
 pub fn dark() -> Theme {

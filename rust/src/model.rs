@@ -1,5 +1,4 @@
-//! The view model: pure functions from fetched data to what the pill, card and tray show.
-//! A direct port of the Python helpers, including every honesty rule (see docs §12).
+//! View model: pure functions mapping fetched limits and history to pill, card, and tray state.
 
 use crate::data::fetch::LimitsSnapshot;
 use crate::data::history::History;

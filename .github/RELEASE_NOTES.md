@@ -31,7 +31,7 @@ This build is not signed with an Apple Developer ID and not notarized, so macOS 
 3. If macOS asks whether "security" may access "Claude Code-credentials", choose **Always Allow**: that's Claudial reading Claude Code's sign-in.
 4. To start it when you log in, turn on **Launch at login** in the card's settings (⚙).
 
-Please don't turn off Gatekeeper. More: [docs/MACOS.md](https://github.com/aaadnan259/Claudial/blob/main/docs/MACOS.md).
+Please don't turn off Gatekeeper. More: [Install on macOS](https://github.com/aaadnan259/Claudial#install-on-macos).
 
 ## Check the download (optional)
 Put the `.sha256` file next to the download, then in that folder:

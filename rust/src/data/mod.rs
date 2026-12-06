@@ -28,7 +28,7 @@ pub fn limit_meta(key: &str) -> Option<(&'static str, &'static str, &'static str
     }
 }
 
-/// Seconds since the Unix epoch, as a float (like Python's time.time()).
+/// Seconds since the Unix epoch.
 pub fn now() -> f64 {
     let d = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
     d.as_secs_f64()
@@ -47,7 +47,7 @@ pub fn from_ts(t: f64) -> DateTime<Utc> {
     DateTime::from_timestamp(secs as i64, ((t - secs) * 1e9) as u32).unwrap_or_default()
 }
 
-/// ISO-8601 parse; naive times are UTC (same as the Python parse_iso).
+/// ISO-8601 parse; naive timestamps are treated as UTC.
 pub fn parse_iso(s: Option<&str>) -> Option<DateTime<Utc>> {
     let s = s?.trim();
     if s.is_empty() {
@@ -69,7 +69,7 @@ pub fn iso(t: &DateTime<Utc>) -> String {
 }
 
 /// Stable id for a limit window: reset times jitter by seconds between polls.
-/// Python's round() (ties to even) so ids match the ones in state.json.
+/// Uses round-ties-to-even so window ids stay consistent across versions and platforms.
 pub fn reset_key(t: Option<&DateTime<Utc>>) -> String {
     match t {
         Some(t) => format!("{}", (ts(t) / 600.0).round_ties_even() as i64),

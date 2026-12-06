@@ -1,7 +1,7 @@
-//! Claude Code activity from its local transcripts (~/.claude/projects/**/*.jsonl).
-//! Reads only appended bytes per file, de-duplicates streamed repeats by
-//! (message.id, requestId) (by the line's content when both are missing), and counts input + output + cache-write tokens (cache reads
-//! excluded). Same rules as the Python LogScanner.
+//! Claude Code activity from local transcripts (~/.claude/projects/**/*.jsonl).
+//! Tails only appended bytes per file, deduplicates streamed repeats by
+//! (message.id, requestId) (or content hash when both are missing), and counts
+//! input + output + cache-write tokens (cache reads excluded).
 
 use crate::config::{Store, projects_dir};
 use crate::data::{now, parse_iso};

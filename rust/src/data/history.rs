@@ -1,5 +1,5 @@
-//! Persisted limit samples (history.jsonl) for the timeline, pace forecast and last
-//! week's peak. Same line format as the Python app: {"t": epoch, "w": {key: [pct, iso]}}.
+//! Persisted limit samples (history.jsonl) for the timeline, pace forecast, and last
+//! week's peak: `{"t": epoch, "w": {key: [pct, iso]}}`.
 
 use super::{Window, from_ts, iso, limit_meta, now, now_utc, parse_iso, reset_key};
 use crate::config::history_path;

@@ -1,7 +1,7 @@
 # macOS app: test, build a universal .app, package an unsigned DMG.
 # On a version tag (v1.2.3) the DMG is attached to that GitHub Release.
 # Needs no Apple Developer account, certificates or secrets: the app is ad-hoc signed
-# only, and NOT notarized. See docs/MACOS.md.
+# only, and NOT notarized. See README.md#install-on-macos.
 name: macOS
 
 on:

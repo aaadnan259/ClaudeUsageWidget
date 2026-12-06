@@ -1,8 +1,7 @@
 import CryptoKit
 import Foundation
 
-/// Claude Code activity from its local transcripts (`~/.claude/projects/**/*.jsonl`).
-/// A port of rust/src/data/logs.rs with the same counting rules:
+/// Scans local Claude Code transcripts (`~/.claude/projects/**/*.jsonl`):
 ///   - only appended bytes are read on each scan (per-file offsets); a file that got shorter,
 ///     or another file under the same name, is read from the start;
 ///   - a line without a trailing newline is kept back until it's complete;

@@ -1,6 +1,6 @@
-//! GPU 2D drawing: D3D11 device → D2D device context → DXGI composition swap chain,
-//! shown through DirectComposition so the window can be per-pixel transparent over the
-//! DWM acrylic backdrop. Coordinates are in DIPs (the context's DPI does the scaling).
+//! 2D rendering: D3D11 (WARP by default to save ~60 MB of GPU driver memory; set CUW_GPU=hw
+//! to compare) → D2D device context → DXGI composition swap chain, shown through
+//! DirectComposition for per-pixel transparency over DWM acrylic. Coordinates are DIPs.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -250,8 +250,8 @@ impl Surface {
         }
     }
 
-    /// The card's open animation from card.html: fade in over 0.25 s and slide up 8 DIP
-    /// over 0.3 s, ease-out. A DirectComposition animation, so it costs no redraws.
+    /// Open animation: fade in over 0.25 s and slide up 8 DIP over 0.3 s, ease-out.
+    /// Runs in DirectComposition so it costs no per-frame redraws.
     pub fn animate_in(&self, g: &Gfx) -> Result<()> {
         unsafe {
             // ease-out cubic as a single cubic segment: v(t) = a + b t + c t^2 + d t^3

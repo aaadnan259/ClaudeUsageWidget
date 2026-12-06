@@ -1,9 +1,8 @@
 import AppKit
 import SwiftUI
 
-// The card's two repeating animations run in Core Animation: the render server moves
-// them, so the app doesn't redraw while the card sits open. (Drawing them with a SwiftUI
-// TimelineView cost about 15% of a CPU core on the Intel test Mac.)
+// Repeating card animations run in Core Animation so the render server drives them
+// without redrawing SwiftUI continuously (TimelineView cost ~15% CPU while idle).
 
 /// A dot's halo, growing from 8 to 24 points across while fading out, every 1.8 s.
 struct PulsingHalo: NSViewRepresentable {
