@@ -36,6 +36,8 @@ pub const WM_APP_UPDATE: u32 = 0x8001;
 pub const WM_APP_SHOW: u32 = 0x8003;
 /// Same as the menu's "Refresh now" (scripts and tests).
 pub const WM_APP_REFRESH: u32 = 0x8004;
+/// A scale change that arrived while the app was busy, tried again (wParam: the new DPI).
+const WM_APP_DPI: u32 = 0x8005;
 /// The README section that explains how to install Claude Code and sign in.
 const SETUP_GUIDE_URL: &str = "https://github.com/aaadnan259/ClaudeUsageWidget#before-you-start";
 const TICK_TIMER: usize = 1;
@@ -290,8 +292,16 @@ impl App {
 
     // ---------------------------------------------------------------- placement
     fn place_pill(&mut self) {
+        self.place_pill_at(None);
+    }
+
+    /// `dpi`: the DPI from a scale-change message, which can be ahead of GetDpiForWindow.
+    fn place_pill_at(&mut self, dpi: Option<u32>) {
         self.view.style = self.store.cfg_str("pill_style");
-        self.scale = W::dpi_scale(self.pill);
+        self.scale = match dpi {
+            Some(d) if d > 0 => d as f32 / 96.0,
+            _ => W::dpi_scale(self.pill),
+        };
         let (w, h) = self.pill_size();
         let saved = self.store.state.lock().unwrap().get("pill_pos").cloned();
         let (x, y) = match saved.as_ref().and_then(Value::as_array) {
@@ -311,7 +321,7 @@ impl App {
         self.pos = (x, y);
         W::place(self.pill, x, y, Some((w, h)));
         let s = W::dpi_scale(self.pill); // the move may land on another monitor
-        if s != self.scale {
+        if dpi.is_none() && s != self.scale {
             self.scale = s;
             let (w, h) = self.pill_size();
             W::place(self.pill, x, y, Some((w, h)));
@@ -537,8 +547,10 @@ impl App {
             W::set_topmost(self.pill);
         }
         self.tick += 1;
-        if self.tick.is_multiple_of(15) && self.drag.is_none() {
-            self.place_pill(); // follows taskbar / resolution changes
+        // A display-scale change shows here at once; WM_DPICHANGED can come much later.
+        let scale_changed = W::dpi_scale(self.pill) != self.scale;
+        if (scale_changed || self.tick.is_multiple_of(15)) && self.drag.is_none() {
+            self.place_pill(); // follows scale, taskbar and resolution changes
         }
     }
 
@@ -1032,16 +1044,17 @@ impl App {
     }
 
     /// The pill crossed onto a monitor with another scale.
-    fn on_dpi_changed(&mut self) {
+    fn on_dpi_changed(&mut self, dpi: u32) {
+        logf!("scale changed to {}% (screen {}%)", dpi * 100 / 96, (W::dpi_scale(self.pill) * 100.0).round());
         if self.drag.is_some() {
             // mid-drag: resize in place; placing it at the saved spot would snap it back
-            self.scale = W::dpi_scale(self.pill);
+            self.scale = if dpi > 0 { dpi as f32 / 96.0 } else { W::dpi_scale(self.pill) };
             let (w, h) = self.pill_size();
             W::place(self.pill, self.pos.0, self.pos.1, Some((w, h)));
             self.drawn_key.clear();
             self.draw();
         } else {
-            self.place_pill();
+            self.place_pill_at(Some(dpi));
         }
     }
 
@@ -1185,8 +1198,16 @@ unsafe extern "system" fn pill_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
             with_app(|a| a.draw());
             LRESULT(0)
         }
-        WM_DPICHANGED => {
-            with_app(|a| a.on_dpi_changed());
+        WM_DPICHANGED | WM_APP_DPI => {
+            // The new DPI is in the message: GetDpiForWindow can still report the old one.
+            let dpi = (wp.0 & 0xFFFF) as u32;
+            let tries = if msg == WM_APP_DPI { lp.0 } else { 0 };
+            if with_app(|a| a.on_dpi_changed(dpi)).is_none() && tries < 20 {
+                // Busy (a nested message loop): try again shortly; the 15 s re-place is the backstop.
+                unsafe {
+                    let _ = PostMessageW(Some(hwnd), WM_APP_DPI, WPARAM(dpi as usize), LPARAM(tries + 1));
+                }
+            }
             LRESULT(0)
         }
         WM_CAPTURECHANGED => {
