@@ -17,8 +17,8 @@
 <p align="center">
   <a href="#install-on-windows"><img src="https://img.shields.io/badge/Windows_11-Native_Rust_%C2%B7_~1.3_MB-0078D4?style=flat-square&logo=windows11&logoColor=white" alt="Windows 11 · Native Rust ~1.3 MB"></a>
   <a href="#install-on-macos"><img src="https://img.shields.io/badge/macOS_14%2B-Native_Swift_%C2%B7_Universal-111111?style=flat-square&logo=apple&logoColor=white" alt="macOS 14+ · Native Swift Universal"></a>
-  <a href="https://github.com/aaadnan259/ClaudeUsageWidget/actions/workflows/windows.yml"><img src="https://img.shields.io/github/actions/workflow/status/aaadnan259/ClaudeUsageWidget/windows.yml?style=flat-square&label=Windows%20build" alt="Windows build"></a>
-  <a href="https://github.com/aaadnan259/ClaudeUsageWidget/actions/workflows/macos.yml"><img src="https://img.shields.io/github/actions/workflow/status/aaadnan259/ClaudeUsageWidget/macos.yml?style=flat-square&label=macOS%20build" alt="macOS build"></a>
+  <a href="https://github.com/aaadnan259/Claudial/actions/workflows/windows.yml"><img src="https://img.shields.io/github/actions/workflow/status/aaadnan259/Claudial/windows.yml?style=flat-square&label=Windows%20build" alt="Windows build"></a>
+  <a href="https://github.com/aaadnan259/Claudial/actions/workflows/macos.yml"><img src="https://img.shields.io/github/actions/workflow/status/aaadnan259/Claudial/macos.yml?style=flat-square&label=macOS%20build" alt="macOS build"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2ea44f?style=flat-square" alt="MIT License"></a>
 </p>
 
@@ -131,7 +131,7 @@ That's it! If Claudial is already running, your numbers appear automatically wit
 
 ## Install on Windows
 
-1. Go to the **[Releases page](https://github.com/aaadnan259/ClaudeUsageWidget/releases)** and download `Claudial-vX.Y.Z-windows-x64.exe` *(v1.0.0 and earlier are called `ClaudeUsageWidget-v…`; they install the same way, under the old name)*.
+1. Go to the **[Releases page](https://github.com/aaadnan259/Claudial/releases)** and download `Claudial-vX.Y.Z-windows-x64.exe` *(v1.0.0 and earlier are called `ClaudeUsageWidget-v…`; they install the same way, under the old name)*.
 2. Open **Terminal / PowerShell** in your Downloads folder *(right-click an empty spot in the folder → **Open in Terminal**)* and run:
    ```powershell
    .\Claudial-vX.Y.Z-windows-x64.exe --install
@@ -154,8 +154,8 @@ Download the matching `.sha256` file from Releases into the same folder and run 
 #### Build from source
 Requires [Rust](https://rustup.rs/) and the Visual Studio C++ Build Tools:
 ```powershell
-git clone https://github.com/aaadnan259/ClaudeUsageWidget.git
-cd ClaudeUsageWidget\rust
+git clone https://github.com/aaadnan259/Claudial.git
+cd Claudial\rust
 cargo build --release
 .\target\release\Claudial.exe --install
 ```
@@ -175,7 +175,7 @@ To update later: `git pull`, `cargo build --release`, and run `--install` again 
 
 ## Install on macOS
 
-1. Download the universal `.dmg` from the **[Releases page](https://github.com/aaadnan259/ClaudeUsageWidget/releases)**.
+1. Download the universal `.dmg` from the **[Releases page](https://github.com/aaadnan259/Claudial/releases)**.
 2. Open the DMG and drag **Claudial** into your **Applications** folder.
 3. Open **Claudial** from Applications. Because it isn't notarized by Apple yet, allow it once per version:
    - **macOS 15 Sequoia:** Close the warning → open **System Settings → Privacy & Security** → scroll to the message about Claudial → click **Open Anyway**.

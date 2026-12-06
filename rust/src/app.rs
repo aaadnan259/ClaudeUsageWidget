@@ -39,7 +39,7 @@ pub const WM_APP_REFRESH: u32 = 0x8004;
 /// A scale change that arrived while the app was busy, tried again (wParam: the new DPI).
 const WM_APP_DPI: u32 = 0x8005;
 /// The README section that explains how to install Claude Code and sign in.
-const SETUP_GUIDE_URL: &str = "https://github.com/aaadnan259/ClaudeUsageWidget#before-you-start";
+const SETUP_GUIDE_URL: &str = "https://github.com/aaadnan259/Claudial#before-you-start";
 const TICK_TIMER: usize = 1;
 const ANIM_TIMER: usize = 2;
 const CARD_ANIM_TIMER: usize = 3;

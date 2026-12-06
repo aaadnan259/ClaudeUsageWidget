@@ -5,7 +5,7 @@
 Each file has a `.sha256` file with the same name next to it (see "Check the download" below).
 
 ## Before you start (both platforms)
-Claudial (formerly Claude Usage Widget) uses **Claude Code**'s sign-in and never asks for your password. If you haven't signed in to Claude Code: open a terminal (Terminal on macOS), run `claude`, and type `/login`. Signing in to the Claude desktop app isn't enough. Full steps: [Before you start](https://github.com/aaadnan259/ClaudeUsageWidget#before-you-start).
+Claudial (formerly Claude Usage Widget) uses **Claude Code**'s sign-in and never asks for your password. If you haven't signed in to Claude Code: open a terminal (Terminal on macOS), run `claude`, and type `/login`. Signing in to the Claude desktop app isn't enough. Full steps: [Before you start](https://github.com/aaadnan259/Claudial#before-you-start).
 
 ## Windows: install
 1. Download the `.exe`.
@@ -24,7 +24,7 @@ This build is not signed with an Apple Developer ID and not notarized, so macOS 
 3. If macOS asks whether "security" may access "Claude Code-credentials", choose **Always Allow**: that's Claudial reading Claude Code's sign-in.
 4. To start it when you log in, turn on **Launch at login** in the card's settings (⚙).
 
-Please don't turn off Gatekeeper. More: [docs/MACOS.md](https://github.com/aaadnan259/ClaudeUsageWidget/blob/main/docs/MACOS.md).
+Please don't turn off Gatekeeper. More: [docs/MACOS.md](https://github.com/aaadnan259/Claudial/blob/main/docs/MACOS.md).
 
 ## Check the download (optional)
 Put the `.sha256` file next to the download, then in that folder:

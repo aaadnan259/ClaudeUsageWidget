@@ -43,7 +43,7 @@ final class FirstRunTests: XCTestCase {
         XCTAssertEqual(emptyScreen(status: .denied, error: "").buttons, [.checkAgain])
         XCTAssertEqual(emptyScreen(status: .error, error: "Offline").buttons, [.checkAgain])
         XCTAssertEqual(emptyScreen(status: .loading, error: "").buttons, [])
-        XCTAssertEqual(setupGuideURL.absoluteString, "https://github.com/aaadnan259/ClaudeUsageWidget#before-you-start")
+        XCTAssertEqual(setupGuideURL.absoluteString, "https://github.com/aaadnan259/Claudial#before-you-start")
     }
 
     func testMenuBarCallToActionOnlyWhenSignedOut() {

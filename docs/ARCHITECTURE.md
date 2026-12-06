@@ -38,7 +38,7 @@ Clicking it opens a **card** with:
 **Owner context.** These facts drove the design:
 - The user is on the **Claude Pro** plan and mostly uses **Claude Code**: the CLI, plus the Code tab of the Claude desktop app.
 - The tool is for **personal use, polished**. It isn't distributed, so there's no code signing and no store listing.
-- The repo is private on GitHub: `aaadnan259/ClaudeUsageWidget`.
+- The repo is private on GitHub: `aaadnan259/Claudial`.
 - Development machine: Windows 11 at 2880×1800 with 175% scaling.
   It has *several* Python installs: python.org 3.14, the Python install manager's 3.14 (`pythoncore-3.14-64`), and 3.12.
   That matters (see §11).

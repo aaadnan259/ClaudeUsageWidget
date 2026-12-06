@@ -28,7 +28,7 @@ public struct EmptyScreen: Equatable, Sendable {
     public var buttons: [EmptyButton]
 }
 
-public let setupGuideURL = URL(string: "https://github.com/aaadnan259/ClaudeUsageWidget#before-you-start")!
+public let setupGuideURL = URL(string: "https://github.com/aaadnan259/Claudial#before-you-start")!
 
 private let desktopNote = "Signing in to the Claude desktop app isn't enough: the widget uses Claude Code's sign-in."
 
