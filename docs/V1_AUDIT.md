@@ -5,8 +5,8 @@
 - **Baseline:** `main` = `cf957bd` (2026-12-04), which merges PR #4 (Windows hardening plus the Mac commit `57b81ff`; PR #5 closed as merged).
 - **CI on `cf957bd`:** Windows run #7 and macOS run #18 passed (build, tests, artifact). Release jobs were skipped because there's no tag; they have never run.
 - **Since then on `main`:** #6 (Windows first-run screens), #7 (README, license, Dependabot), #10 (Mac first-run screens), #11 (docs), #12 (Mac first-run test), #8 and #9 (Dependabot: Actions, `windows` 0.101), #13 and #14 (usage labels, Windows and Mac; Windows also holds a rejected sign-in).
-- **Readiness:** **NOT READY.** Phases 1–4 are done in code on both platforms. Real-world testing on both platforms (§2-A, C, D), docs, screenshots and the release check (Phase 5, §2-G) and the final report (Phase 6) are still open.
-- **Installed builds:** Windows PC runs `main` at `964e635` (the #25 fixes), installed by the owner from their own terminal (2026-12-05, ~22:05) and started by Windows at sign-in after a restart, with the owner's real settings. The earlier installs (2026-12-04 and 2026-12-05 20:18) ran `--install` from inside the Claude desktop app, which is a packaged (MSIX) app: their Run key, Start-menu shortcuts and settings checks went to the app's private copy of HKCU and `%APPDATA%`, which Windows never reads (see the note under D and ARCHITECTURE gotcha 29). Intel Mac (2026-12-05, 20:46) runs the CI build of #22 (`dcc98af`, the same Mac code as `main` `be6cf53`), installed in Applications; Launch at login still on, real numbers fetched.
+- **Readiness:** **NOT READY to tag; ready for a release candidate after the blocking steps in [`V1_REPORT.md`](V1_REPORT.md) §J** (2026-12-05): one test-tag run of the release workflow, version 1.0.0, the §2-H decision, and which untested items are accepted. Phases 1–5 are done on both platforms apart from the items still unticked below.
+- **Installed builds:** Windows PC runs `main` at `8526ad2` (#30, the scale fix), installed by the owner from their own terminal (2026-12-05, after 22:46) and started by Windows at sign-in (23:08:42), with the owner's real settings; before that `964e635` (#25), also from the owner's terminal (~22:05). The earlier installs (2026-12-04 and 2026-12-05 20:18) ran `--install` from inside the Claude desktop app, which is a packaged (MSIX) app: their Run key, Start-menu shortcuts and settings checks went to the app's private copy of HKCU and `%APPDATA%`, which Windows never reads (see the note under D and ARCHITECTURE gotcha 29). Intel Mac (2026-12-05, 20:46) runs the CI build of #22 (`dcc98af`, the same Mac code as `main` `be6cf53`), installed in Applications; Launch at login still on, real numbers fetched.
 
 Status key:
 - **DONE**: implemented and tested as stated.
@@ -152,7 +152,7 @@ Mac tests are in `ScannerRobustnessTests.swift` (2026-12-05, `swift test` on the
 - [ ] Decide what's in v1.0 and what's deferred
 
 ### I. Final report (Phase 6)
-- [ ] The A–J report: executive summary, finding matrix, files changed, security, onboarding, testing, docs, deferred work, owner decisions, readiness.
+- [x] The A–J report: [`V1_REPORT.md`](V1_REPORT.md) (2026-12-05, from `main` `52104a3`): executive summary, finding matrix, files changed, security, onboarding, testing, docs, deferred work, owner decisions, readiness.
 - No release tag until this is done.
 
 ## 3. Owner decisions
