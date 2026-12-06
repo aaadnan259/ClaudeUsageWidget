@@ -187,7 +187,7 @@ shasum -a 256 -c ClaudeUsageWidget-<version>-macOS-universal.dmg.sha256
 /Applications/ClaudeUsageWidget.app/Contents/MacOS/ClaudeUsageWidget --diagnose
 ```
 
-**Uninstall (macOS):** click the menu bar item → **⚙ → Quit**, drag the app from Applications to the Trash, and optionally delete `~/Library/Application Support/ClaudeUsageWidget`.
+**Uninstall (macOS):** click the menu bar item → **⚙**, turn off **Launch at login** if you turned it on, then **Quit**. Drag the app from Applications to the Trash, and optionally delete `~/Library/Application Support/ClaudeUsageWidget`.
 
 More detail, including what was tested: [docs/MACOS.md](docs/MACOS.md).
 
