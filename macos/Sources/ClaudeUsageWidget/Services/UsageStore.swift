@@ -80,6 +80,7 @@ final class UsageStore: ObservableObject {
     func start() {
         guard loop == nil else { return }
         Log.info("started \(AppInfo.version)\(demo ? " (demo)" : "")")
+        AppIcon.apply(settings.iconTheme)
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.handleWake("wake notification") }
         }
@@ -121,7 +122,9 @@ final class UsageStore: ObservableObject {
         var s = settings
         change(&s)
         guard s != settings else { return }
+        let iconChanged = s.iconTheme != settings.iconTheme
         settings = s
+        if iconChanged { AppIcon.apply(s.iconTheme) }
         if !demo {
             do { try s.save(to: Paths.configFile) } catch { Log.warn("settings save: \(error.localizedDescription)") }
         }

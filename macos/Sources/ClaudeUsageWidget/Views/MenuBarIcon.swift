@@ -50,7 +50,7 @@ enum MenuBarIcon {
             return true
         }
         img.isTemplate = template
-        img.accessibilityDescription = pct.map { "Claude session usage \(Fmt.displayPct($0)) percent" } ?? "Claude usage"
+        img.accessibilityDescription = pct.map { "Claude session usage \(Fmt.displayPct($0)) percent" } ?? "Claudial"
         return img
     }
 }

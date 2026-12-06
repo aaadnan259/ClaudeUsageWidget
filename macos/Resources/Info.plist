@@ -5,17 +5,18 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleDisplayName</key>
-    <string>Claude Usage Widget</string>
+    <string>Claudial</string>
     <key>CFBundleExecutable</key>
-    <string>ClaudeUsageWidget</string>
+    <string>Claudial</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
+    <!-- Kept from before the Claudial rename: macOS ties the login item and permissions to it. -->
     <key>CFBundleIdentifier</key>
     <string>io.github.aaadnan259.ClaudeUsageWidget</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>ClaudeUsageWidget</string>
+    <string>Claudial</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>

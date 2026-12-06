@@ -154,6 +154,34 @@ final class SettingsTests: XCTestCase {
         XCTAssertTrue(s.menuBarShowsWeekly)
     }
 
+    func testIconThemeDefaultsToDarkAndFallsBack() {
+        XCTAssertEqual(AppSettings().iconTheme, .dark)
+        XCTAssertEqual(AppSettings(json: ["icon_theme": "light"]).iconTheme, .light)
+        for bad in ["purple", "", "Light", true, 2] as [Any] {
+            XCTAssertEqual(AppSettings(json: ["icon_theme": bad]).iconTheme, .dark)
+        }
+        XCTAssertEqual(AppSettings().json["icon_theme"] as? String, "dark")
+    }
+
+    func testLegacyDataFolderIsCopiedOnce() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("cuw-migrate-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let old = root.appendingPathComponent(Paths.legacyAppName), new = root.appendingPathComponent(Paths.appName)
+        XCTAssertFalse(Paths.migrateLegacy(from: old, to: new)) // nothing to copy yet
+        try FileManager.default.createDirectory(at: old, withIntermediateDirectories: true)
+        try Data(#"{"theme":"light"}"#.utf8).write(to: old.appendingPathComponent("config.json"))
+        try Data("{}".utf8).write(to: old.appendingPathComponent("state.json"))
+        try Data("old log".utf8).write(to: old.appendingPathComponent("widget.log"))
+        XCTAssertTrue(Paths.migrateLegacy(from: old, to: new))
+        XCTAssertEqual(try String(contentsOf: new.appendingPathComponent("config.json"), encoding: .utf8), #"{"theme":"light"}"#)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: new.appendingPathComponent("state.json").path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: new.appendingPathComponent("widget.log").path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: old.appendingPathComponent("config.json").path)) // left as it was
+        try Data(#"{"theme":"dark"}"#.utf8).write(to: new.appendingPathComponent("config.json"))
+        XCTAssertFalse(Paths.migrateLegacy(from: old, to: new)) // never again, never overwrites
+        XCTAssertEqual(try String(contentsOf: new.appendingPathComponent("config.json"), encoding: .utf8), #"{"theme":"dark"}"#)
+    }
+
     func testRefreshIntervalHasAFloor() {
         XCTAssertEqual(AppSettings(json: ["limits_refresh_seconds": 5]).limitsRefreshSeconds, 30)
     }
@@ -164,6 +192,7 @@ final class SettingsTests: XCTestCase {
         var s = AppSettings()
         s.limitsRefreshSeconds = 300
         s.theme = .light
+        s.iconTheme = .light
         try s.save(to: url)
         let bytes = try Data(contentsOf: url)
         XCTAssertNotEqual(Array(bytes.prefix(3)), [0xEF, 0xBB, 0xBF])

@@ -7,7 +7,15 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 
-pub const APP: &str = "ClaudeUsageWidget";
+/// The app's name on disk: `%APPDATA%\Claudial`, `%LOCALAPPDATA%\Programs\Claudial\Claudial.exe`.
+pub const APP: &str = "Claudial";
+/// The name before the Claudial rebrand. The data folder of that name is copied once into
+/// the new one (see `migrate_legacy`); the Python fallback still uses it.
+pub const LEGACY_APP: &str = "ClaudeUsageWidget";
+/// Identifiers that deliberately keep the old name, so an upgrade replaces the running copy
+/// and the "Start with Windows" entry instead of adding a second one, and pinned taskbar
+/// items keep working: the AppUserModelID, the single-instance mutex and the Run value.
+pub const AUMID: &str = "ClaudeUsageWidget";
 
 pub fn data_dir() -> PathBuf {
     // CUW_DATA_DIR (testing only): keep a test instance's files away from the real ones.
@@ -18,8 +26,75 @@ pub fn data_dir() -> PathBuf {
     }
     let base = std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(home_dir);
     let d = base.join(APP);
+    static MIGRATED: OnceLock<()> = OnceLock::new();
+    MIGRATED.get_or_init(|| {
+        migrate_legacy(&base.join(LEGACY_APP), &d);
+    });
     let _ = fs::create_dir_all(&d);
     d
+}
+
+/// Files carried over from the pre-rename data folder. widget.log starts afresh.
+const MIGRATED_FILES: [&str; 3] = ["config.json", "state.json", "history.jsonl"];
+
+/// One-time move to the new name: if `new` has no config.json yet and `old` exists, copy
+/// the settings, state and history across, so an upgrade keeps them. Copies, never moves:
+/// the old folder stays as it was (the Python fallback reads it). Returns whether it copied.
+pub fn migrate_legacy(old: &std::path::Path, new: &std::path::Path) -> bool {
+    if new.join("config.json").exists() || !old.is_dir() {
+        return false;
+    }
+    if fs::create_dir_all(new).is_err() {
+        return false;
+    }
+    let mut copied = false;
+    for f in MIGRATED_FILES {
+        let src = old.join(f);
+        if src.is_file() && fs::copy(&src, new.join(f)).is_ok() {
+            copied = true;
+        }
+    }
+    copied
+}
+
+#[cfg(test)]
+mod migrate_tests {
+    use super::*;
+
+    fn temp(name: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("cuw-migrate-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        d
+    }
+
+    #[test]
+    fn copies_settings_state_and_history_once() {
+        let root = temp("copy");
+        let (old, new) = (root.join(LEGACY_APP), root.join(APP));
+        fs::create_dir_all(&old).unwrap();
+        fs::write(old.join("config.json"), r#"{"theme":"light"}"#).unwrap();
+        fs::write(old.join("state.json"), "{}").unwrap();
+        fs::write(old.join("history.jsonl"), "{\"t\":1}
+").unwrap();
+        fs::write(old.join("widget.log"), "old log").unwrap();
+        assert!(migrate_legacy(&old, &new));
+        assert_eq!(fs::read_to_string(new.join("config.json")).unwrap(), r#"{"theme":"light"}"#);
+        assert!(new.join("state.json").is_file() && new.join("history.jsonl").is_file());
+        assert!(!new.join("widget.log").exists(), "the log starts afresh");
+        assert!(old.join("config.json").is_file(), "the old folder is left as it was");
+        // a second run (and any later change in the new folder) is never overwritten
+        fs::write(new.join("config.json"), r#"{"theme":"dark"}"#).unwrap();
+        assert!(!migrate_legacy(&old, &new));
+        assert_eq!(fs::read_to_string(new.join("config.json")).unwrap(), r#"{"theme":"dark"}"#);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn nothing_to_do_without_an_old_folder() {
+        let root = temp("none");
+        assert!(!migrate_legacy(&root.join(LEGACY_APP), &root.join(APP)));
+        assert!(!root.join(APP).exists());
+    }
 }
 
 pub fn home_dir() -> PathBuf {
@@ -90,6 +165,7 @@ pub fn default_config() -> Map<String, Value> {
         "show_model_limits": false,
         "pill_style": "bars",
         "theme": "auto",
+        "icon_theme": "dark",
         "margin_px": 8,
         "show_only_when_using": true
     });
@@ -114,6 +190,34 @@ fn same_kind(a: &Value, b: &Value) -> bool {
     match (a, b) {
         (Value::Number(x), Value::Number(y)) => x.is_f64() == y.is_f64(),
         _ => std::mem::discriminant(a) == std::mem::discriminant(b),
+    }
+}
+
+pub fn icon_theme_of(v: &str) -> &'static str {
+    if v == "light" { "light" } else { "dark" }
+}
+
+#[cfg(test)]
+mod icon_theme_tests {
+    use super::*;
+
+    #[test]
+    fn defaults_to_dark_and_falls_back_on_bad_values() {
+        assert_eq!(default_config()["icon_theme"], json!("dark"));
+        let s = Store::for_tests();
+        assert_eq!(s.icon_theme(), "dark");
+        s.update_cfg_in_memory("icon_theme", json!("light"));
+        assert_eq!(s.icon_theme(), "light");
+        for bad in [json!("purple"), json!(""), json!(true), json!(2)] {
+            s.update_cfg_in_memory("icon_theme", bad);
+            assert_eq!(s.icon_theme(), "dark");
+        }
+        // update_cfg (what Settings saves through) rejects a value of the wrong type
+        let s = Store::for_tests();
+        let mut ch = Map::new();
+        ch.insert("icon_theme".into(), json!(1));
+        s.update_cfg(&ch);
+        assert_eq!(s.cfg_str("icon_theme"), "dark");
     }
 }
 
@@ -171,6 +275,11 @@ impl Store {
     }
     pub fn cfg_str(&self, k: &str) -> String {
         self.cfg.lock().unwrap().get(k).and_then(Value::as_str).unwrap_or("").to_string()
+    }
+    /// The "App icon" setting: "light" only when set to exactly that, else the default
+    /// "dark" (a hand-edited "purple" or a missing key can't leave the app without an icon).
+    pub fn icon_theme(&self) -> &'static str {
+        icon_theme_of(&self.cfg_str("icon_theme"))
     }
 
     pub fn update_cfg(&self, changes: &Map<String, Value>) {

@@ -25,7 +25,7 @@ enum Diagnostics {
     }
 
     private static func runAsync() async -> Int32 {
-        line("Claude Usage Widget \(AppInfo.version) diagnostics")
+        line("Claudial \(AppInfo.version) diagnostics")
         line("Data folder: \(Paths.dataDir.path)")
         line("Claude Code folder: \(Paths.claudeDir.path)")
         line("Launch at login: \(LoginItem.blocker ?? LoginItem.state.rawValue)")

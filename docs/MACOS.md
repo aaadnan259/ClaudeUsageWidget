@@ -12,7 +12,7 @@ It lives in `macos/`. The Windows app (`rust/`) is unchanged.
 - [Roadmap](#roadmap)
 
 ## Install
-**There is no release yet.** Until the first one is published, take the newest green run on `main` under [Actions → macOS](https://github.com/aaadnan259/ClaudeUsageWidget/actions/workflows/macos.yml), download the **ClaudeUsageWidget-macOS-…** artifact in a browser (you must be signed in to GitHub) and open the zip to get the DMG. Once releases exist, the DMG is `ClaudeUsageWidget-vX.Y.Z-macOS-universal.dmg` on [Releases](https://github.com/aaadnan259/ClaudeUsageWidget/releases).
+Download the DMG from [Releases](https://github.com/aaadnan259/ClaudeUsageWidget/releases): `Claudial-vX.Y.Z-macOS-universal.dmg` (v1.0.0 is `ClaudeUsageWidget-v1.0.0-macOS-universal.dmg`). Builds between releases are the **Claudial-macOS-…** artifact of the newest green run under [Actions → macOS](https://github.com/aaadnan259/ClaudeUsageWidget/actions/workflows/macos.yml) (sign in to GitHub to download).
 
 1. One file covers Apple Silicon and Intel; it needs macOS 14 (Sonoma) or later. To check a download, put the `.sha256` file next to it and run `shasum -a 256 -c <file>.sha256` in that folder.
 2. Open the DMG and drag **ClaudeUsageWidget** onto **Applications** with Finder.
@@ -28,11 +28,11 @@ You need to do this once for each new version. **Don't** turn Gatekeeper off for
 
 To check everything from Terminal without opening the UI:
 ```
-/Applications/ClaudeUsageWidget.app/Contents/MacOS/ClaudeUsageWidget --diagnose
+/Applications/Claudial.app/Contents/MacOS/Claudial --diagnose
 ```
 It reports where the sign-in was found (never the token), whether it has expired, and the session and weekly numbers from one request.
 
-**Uninstall:** turn off **Launch at login** in its settings if you turned it on, quit it (⚙ → Quit), delete it from Applications, and optionally delete `~/Library/Application Support/ClaudeUsageWidget/`.
+**Uninstall:** turn off **Launch at login** in its settings if you turned it on, quit it (⚙ → Quit), delete it from Applications, and optionally delete `~/Library/Application Support/Claudial/` (and `ClaudeUsageWidget/`, the folder before the rename).
 
 ## Status
 | Piece | State |
@@ -71,7 +71,7 @@ swift test
 swift run ClaudeUsageWidget --demo            # fake numbers, writes nothing
 swift run ClaudeUsageWidget --diagnose        # the real sign-in, one request
 bash scripts/build_app.sh 0.1.0 && bash scripts/make_dmg.sh 0.1.0
-open build/ClaudeUsageWidget.app
+open build/Claudial.app
 ```
 Demo switches, as on Windows: `CUW_DEMO_OFFLINE=1` (goes stale after 25 s), `CUW_DEMO_STILL=1`, `CUW_DEMO_SCENARIO=warn|crit` (80% / 93%) or `setup|signin|expired|denied` (the first-run screens).
 
@@ -206,7 +206,7 @@ Shown when there are no numbers at all; with cached numbers the card keeps showi
 
 **Keeping the two in step.** Rust is the behavioural reference. `shared/fixtures/parity_cases.json` holds input/expected pairs for every honesty rule; `rust/src/parity_tests.rs` and `macos/Tests/UsageCoreTests/ParityTests.swift` both check it. A change to a rule should change that table first.
 
-**Data on the Mac** (`~/Library/Application Support/ClaudeUsageWidget/`): `config.json` (same key names as Windows where the meaning is the same; written as UTF-8 without BOM), `history.jsonl` (same line format), `widget.log` (lines end in `[macos]`, rotated at 512 KB). Nothing secret is stored there.
+**Data on the Mac** (`~/Library/Application Support/Claudial/`; on first start `config.json`, `state.json` and `history.jsonl` are copied from `ClaudeUsageWidget/` if `Claudial/` has no `config.json`): `config.json` (same key names as Windows where the meaning is the same; written as UTF-8 without BOM), `history.jsonl` (same line format), `widget.log` (lines end in `[macos]`, rotated at 512 KB). Nothing secret is stored there.
 
 **Claude Code activity.** Claude Code writes transcripts to `~/.claude/projects/**/*.jsonl` on macOS as on Windows (`$CLAUDE_CONFIG_DIR/projects` if that's set). The scanner keeps the Rust rules: appended bytes only, partial last lines held back, de-duplication by `(message.id, requestId)` (a line with neither id is keyed by a hash of its content, kept in memory only), input + output + cache-write tokens, a 29-day window.
 
@@ -248,10 +248,10 @@ Shown when there are no numbers at all; with cached numbers the card keeps showi
 
 ## Build, test and release
 - **Tests:** `cd macos && swift test`. `ParityTests` checks the shared table; `ModelTests`, `HistoryTests`, `ActivityScannerTests`, `CredentialsTests` and `SettingsTests` port the Rust tests and add DST, partial-line, missing-folder, token-redaction and BOM checks.
-- **App bundle:** `bash macos/scripts/build_app.sh <version>` → `macos/build/ClaudeUsageWidget.app` (universal, ad-hoc signed, icon drawn by `scripts/make_icon.swift`).
-- **DMG:** `bash macos/scripts/make_dmg.sh <version>` → `macos/build/ClaudeUsageWidget-v<version>-macOS-universal.dmg` + `.sha256`.
+- **App bundle:** `bash macos/scripts/build_app.sh <version>` → `macos/build/Claudial.app` (universal, ad-hoc signed; executable `Contents/MacOS/Claudial`; bundle identifier unchanged; icons drawn by `scripts/make_icon.swift`: `AppIcon.icns` = Dark Glass for Finder, plus `AppIcon-Dark.icns` / `AppIcon-Light.icns` for the "App icon" setting, which sets `NSApplication.applicationIconImage` and never touches the bundle). Not yet built or tested on a Mac after the Claudial rename (2026-12-06).
+- **DMG:** `bash macos/scripts/make_dmg.sh <version>` → `macos/build/Claudial-v<version>-macOS-universal.dmg` + `.sha256`.
 - **CI** (`.github/workflows/macos.yml`, `macos-15` runner): tests, build, smoke test (`--version` on both architectures, `--diagnose` with no sign-in must exit 2), DMG, a name and checksum check, artifact upload. The app's version and the DMG name come from the tag; a tag that isn't `vX.Y.Z` fails the build. **Pushing a tag `vX.Y.Z`** also attaches the DMG to a **draft** release for that tag; nothing is public until someone presses Publish on GitHub. CI also mounts the DMG and checks its contents, the ad-hoc signature, and that there is no Developer ID claim. No secrets or certificates are used.
-- **Windows CI** (`.github/workflows/windows.yml`): `cargo test`, release build, and on a tag attaches `ClaudeUsageWidget-vX.Y.Z-windows-x64.exe`. It's new: there was no Windows CI before, and the local build and `--install` flow are unchanged.
+- **Windows CI** (`.github/workflows/windows.yml`): `cargo test`, release build, and on a tag attaches `Claudial-vX.Y.Z-windows-x64.exe` (`ClaudeUsageWidget-…` up to v1.0.0). It's new: there was no Windows CI before, and the local build and `--install` flow are unchanged.
 - **CI permissions:** both workflows run their build with a read-only token. A separate `release` job, which runs only on `v*` tags, gets `contents: write`. The macOS and Windows release jobs share a concurrency group, so they can't create two drafts for one tag. Third-party actions in `windows.yml` are pinned to commits. CI also checks that both slices exist and target macOS 14.0 (`minos`), and that the bundle has no executable code besides the one binary.
 - A signed/notarized build, if ever wanted, should be a separate optional workflow; this one must keep working without secrets.
 

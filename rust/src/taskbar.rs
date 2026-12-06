@@ -27,7 +27,7 @@ impl Taskbar {
         unsafe {
             let wc = WNDCLASSW { lpfnWndProc: proc, hInstance: hinst, lpszClassName: BUTTON_CLASS, ..Default::default() };
             RegisterClassW(&wc);
-            let hwnd = CreateWindowExW(WINDOW_EX_STYLE(0), BUTTON_CLASS, w!("Claude usage"), WS_OVERLAPPEDWINDOW,
+            let hwnd = CreateWindowExW(WINDOW_EX_STYLE(0), BUTTON_CLASS, w!("Claudial"), WS_OVERLAPPEDWINDOW,
                                        -32000, -32000, 120, 40, None, None, Some(hinst), None)?;
             let list: Option<ITaskbarList3> = match CoCreateInstance(&TaskbarList, None, CLSCTX_INPROC_SERVER) {
                 Ok(l) => {

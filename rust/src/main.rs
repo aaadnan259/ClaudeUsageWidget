@@ -60,7 +60,7 @@ fn main() {
     }));
     unsafe {
         let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-        let _ = SetCurrentProcessExplicitAppUserModelID(w!("ClaudeUsageWidget"));
+        let _ = SetCurrentProcessExplicitAppUserModelID(&HSTRING::from(config::AUMID));
         if install || uninstall {
             let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
             if install { install::install() } else { install::uninstall() }
@@ -92,9 +92,10 @@ fn main() {
         if let Err(e) = app::run(demo) {
             logf!("ERROR start-up failed: {e}");
             let text = HSTRING::from(format!(
-                "Claude Usage Widget couldn't start:\n\n{e}\n\nDetails are in %APPDATA%\\ClaudeUsageWidget\\widget.log"
+                "Claudial couldn't start:\n\n{e}\n\nDetails are in {}",
+                config::log_path().display()
             ));
-            MessageBoxW(None, &text, w!("Claude Usage Widget"), MB_OK | MB_ICONERROR);
+            MessageBoxW(None, &text, w!("Claudial"), MB_OK | MB_ICONERROR);
         }
     }
 }

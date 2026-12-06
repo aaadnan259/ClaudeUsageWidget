@@ -21,10 +21,10 @@ The DMG is a **GitHub Actions artifact** from the `main` branch. (To test a pull
 1. On the Mac, in **Safari or Chrome** (not `curl` or `gh`: a browser download gets macOS's quarantine flag, which is what makes the Gatekeeper test real), open the latest successful **macOS** run on `main`:
    https://github.com/aaadnan259/ClaudeUsageWidget/actions/workflows/macos.yml?query=branch%3Amain
 2. Open the newest green run, scroll to **Artifacts**, click **ClaudeUsageWidget-macOS-0.0.0** (about 1.4 MB, a `.zip`).
-3. Safari unzips it automatically; with Chrome, double-click the zip in Downloads. You get `ClaudeUsageWidget-v0.0.0-macOS-universal.dmg` (+ a `.sha256` file).
+3. Safari unzips it automatically; with Chrome, double-click the zip in Downloads. You get `Claudial-v0.0.0-macOS-universal.dmg` (+ a `.sha256` file).
 4. Optional checksum check (should match the `.sha256` file):
    ```
-   cd ~/Downloads && shasum -a 256 ClaudeUsageWidget-v0.0.0-macOS-universal.dmg && cat ClaudeUsageWidget-v0.0.0-macOS-universal.dmg.sha256
+   cd ~/Downloads && shasum -a 256 Claudial-v0.0.0-macOS-universal.dmg && cat Claudial-v0.0.0-macOS-universal.dmg.sha256
    ```
 
 The version shows as **0.0.0**: branch builds aren't numbered. That's expected.
@@ -34,7 +34,7 @@ The version shows as **0.0.0**: branch builds aren't numbered. That's expected.
 2. Drag **ClaudeUsageWidget** onto **Applications**. Eject the DMG.
 3. Check what you installed (read-only commands, nothing is changed):
    ```
-   APP=/Applications/ClaudeUsageWidget.app
+   APP=/Applications/Claudial.app
    file "$APP/Contents/MacOS/ClaudeUsageWidget"
    codesign -dv "$APP" 2>&1 | grep -E "Signature|flags"
    spctl --assess -vv "$APP"; echo "spctl exit: $?"
@@ -62,7 +62,7 @@ ls -la ~/.claude/.credentials.json 2>/dev/null || echo "no credentials file"
 
 Then run the widget's own check (sends **one** request to the usage endpoint):
 ```
-/Applications/ClaudeUsageWidget.app/Contents/MacOS/ClaudeUsageWidget --diagnose; echo "diagnose exit: $?"
+/Applications/Claudial.app/Contents/MacOS/Claudial --diagnose; echo "diagnose exit: $?"
 ```
 **If macOS shows a Keychain dialog** ("security wants to use your confidential information stored in 'Claude Code-credentials'"): screenshot it and click **Deny** the first time (that's test 5 below), then run the command again and click **Always Allow**.
 
@@ -108,7 +108,7 @@ security unlock-keychain ~/Library/Keychains/login.keychain-db
    **Expected:** a ring that's filled to the session %, then the % in normal menu bar text. Legible in both.
 2. Warning, critical and stale looks, with fake numbers. First **quit the real widget** (popover → ⋯ → Quit), then run each of these, screenshot, and press **Ctrl-C** in Terminal to stop it:
    ```
-   APPBIN=/Applications/ClaudeUsageWidget.app/Contents/MacOS/ClaudeUsageWidget
+   APPBIN=/Applications/Claudial.app/Contents/MacOS/Claudial
    CUW_DEMO_SCENARIO=warn "$APPBIN" --demo        # 80%: amber arc
    CUW_DEMO_SCENARIO=crit "$APPBIN" --demo        # 93%: red arc
    CUW_DEMO_OFFLINE=1 "$APPBIN" --demo            # after 25 s: grey ring + amber dot
@@ -152,7 +152,7 @@ Quit the real widget first. These use test-only switches: `CUW_CREDS_PATH` (a fa
 ```
 mkdir -p /tmp/cuw-test
 cp ~/Library/Application\ Support/ClaudeUsageWidget/history.jsonl /tmp/cuw-test/ 2>/dev/null
-APPBIN=/Applications/ClaudeUsageWidget.app/Contents/MacOS/ClaudeUsageWidget
+APPBIN=/Applications/Claudial.app/Contents/MacOS/Claudial
 
 # a) expired token: no request is sent at all
 echo '{"claudeAiOauth":{"accessToken":"fake-test-token","expiresAt":1000000000000,"subscriptionType":"pro"}}' > /tmp/cuw-test/expired.json
