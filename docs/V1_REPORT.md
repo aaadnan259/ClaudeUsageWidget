@@ -1,5 +1,7 @@
 # v1.0 readiness report (Phase 6)
 
+> **v1.0.0 released 2026-12-06** (published 05:31 UTC): https://github.com/aaadnan259/ClaudeUsageWidget/releases/tag/v1.0.0, tag `v1.0.0` on `main` `60a21d0`, built by release runs 47612495665 (Windows) and 47612495670 (macOS). Four files: `ClaudeUsageWidget-v1.0.0-windows-x64.exe` (file version 1.0.0), `ClaudeUsageWidget-v1.0.0-macOS-universal.dmg` and a `.sha256` for each; the draft's files were downloaded and both checksums verify, and the release text equals `.github/RELEASE_NOTES.md`. Not a pre-release; marked latest. Neither published build has been installed yet.
+
 Written 2026-12-05 from `main` at `52104a3`. Every claim here comes from [`V1_AUDIT.md`](V1_AUDIT.md), which has the evidence (test names, CI runs, dated checks with the machine named). Where the two disagree, `V1_AUDIT.md` wins.
 
 ## A. Executive summary
@@ -187,7 +189,7 @@ From the Phase 1 audit (V1_AUDIT §1).
 | A test tag to run the release workflow once (draft release, deleted afterwards) | done 2026-12-06: `v0.1.0`, both jobs passed, draft checked and deleted | done |
 | §2-H product evaluation: what's in v1.0, what's deferred | decided 2026-12-06: ship as is, all ideas deferred | done |
 | Untested items in F: accept for v1.0, or test first | accepted as known risks, Windows and Mac (2026-12-06) | done |
-| The release tag | not yet | last step |
+| The release tag | `v1.0.0` tagged and published 2026-12-06 | done |
 
 ## J. Readiness
 
