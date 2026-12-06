@@ -6,7 +6,7 @@
 - **CI on `cf957bd`:** Windows run #7 and macOS run #18 passed (build, tests, artifact). Release jobs were skipped because there's no tag; they have never run.
 - **Since then on `main`:** #6 (Windows first-run screens), #7 (README, license, Dependabot), #10 (Mac first-run screens), #11 (docs), #12 (Mac first-run test), #8 and #9 (Dependabot: Actions, `windows` 0.101), #13 and #14 (usage labels, Windows and Mac; Windows also holds a rejected sign-in).
 - **Readiness:** **NOT READY.** Phases 1–4 are done in code on both platforms. Real-world testing on both platforms (§2-A, C, D), docs, screenshots and the release check (Phase 5, §2-G) and the final report (Phase 6) are still open.
-- **Installed builds:** Windows PC (2026-12-04) runs `main` at `63c80d4` (Phase 4 Windows). Intel Mac runs the CI build of #17 (`5628995`), installed in Applications 2026-12-05.
+- **Installed builds:** Windows PC (2026-12-05, 17:52) runs `main` at `18e095f` (the #23 scanner fixes); settings unchanged byte for byte, Run key and shortcuts checked, real numbers fetched at start. Intel Mac runs the CI build of #17 (`5628995`), installed in Applications 2026-12-05.
 
 Status key:
 - **DONE**: implemented and tested as stated.
