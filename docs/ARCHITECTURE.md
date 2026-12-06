@@ -548,6 +548,7 @@ What's left: about 72 MB is Python plus .NET/WinForms, about 37 MB the WebView2 
 26. **A rejected sign-in is held** (`LimitsFetcher.held`). Refreshes the user asks for go through `refresh_by_user()`, which also clears the hold; automatic ones (wake, reset, settings) use `refresh_now()` and must not, or a dead sign-in is re-sent after every wake.
 27. **Heatmap days start at `day_start()`** (`rust/src/data/logs.rs`), never `with_hour(0)` or a plain local midnight. In zones whose clocks skip midnight (Havana, Santiago) that time doesn't exist, and the old fallback to the current time moved the day boundaries. `compute_in(at, tz)` takes "today" from `at`, so tests can pin a date and a zone (`chrono-tz`, test-only).
 28. **No curl.exe outlives the widget.** `http_json` registers each request's curl in `IN_FLIGHT` (a duplicated process handle, released when the request ends), and the app calls `end_in_flight()` just before its `TerminateProcess`. Don't swap this for a kill-on-close job object: children would include the widget `--install` starts and a browser opened from the card, and those would die with it.
+29. **Don't install or check real settings from inside the Claude desktop app.** It's a packaged (MSIX) app: every command a Claude session runs, and every program it starts (`--install`, a widget launched with `Start-Process`), sees a private copy of HKCU and `%APPDATA%` under `%LOCALAPPDATA%\Packages\Claude_…\LocalCache`. A Run key or Start-menu shortcut written there is never seen by Windows, and reading `config.json`, `state.json` or `widget.log` there shows the private copy. `%LOCALAPPDATA%\Programs` isn't redirected. Run `--install` from your own terminal; check startup through Windows' own log (`Microsoft-Windows-Shell-Core/Operational`, events 9705–9708) and the process list.
 
 ---
 
@@ -799,6 +800,10 @@ Details and test notes: [MACOS.md](MACOS.md) ("v1.0 hardening (Mac)").
 - **Install message:** no longer tells everyone to run Install.bat to go back to the Python app; people who downloaded the exe don't have it.
 - **README:** uninstall says to quit the widget first (`--uninstall` leaves it running, so the folder couldn't be deleted). The troubleshooting table drops "No sign-in found", a label neither app shows, and adds "Unexpected response".
 - **Checked, no change needed:** install, update and uninstall in the installer's test mode; Option A with a CI artifact and the README's hash check; Option B from a fresh clone.
+
+### Windows manual checks (2026-12-05, branch `v1-windows-manual-checks`)
+- **Checked on the owner's PC:** display scaling 125/150/200/100% and back to 175% (card right every time; the pill ends up right but often 6–45 s late, open), the auto-hiding taskbar and Reset position, Wi-Fi off for 7¾ min (stale at once, retries 10/20/40/80 s, recovered 25 s after it returned), and a start by Windows 18 s after sign-in.
+- **Found:** installs run from a Claude session never reached Windows (gotcha 29). Windows kept starting the old Python app until the owner ran `--install` from their own terminal. No code change.
 
 ### Activity scanner tests, Windows (2026-12-05, branch `v1-rust-scanner-tests`)
 - **Tests:** `rust/src/data/logs_robustness.rs` ports the Mac's `ScannerRobustnessTests.swift` case for case: truncated, replaced and deleted files, a second thread writing while scanning, 200 projects with nested folders, time zones, daylight saving (including zones that skip midnight) and four weeks of files with known answers. `chrono-tz` is a dev-dependency only. `cargo test`: 57 passed.
