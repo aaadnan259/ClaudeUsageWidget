@@ -111,6 +111,51 @@ pub enum FetchError {
     Unexpected(String),
 }
 
+/// The curl.exe processes of requests in flight, as process handles of our own (duplicated,
+/// so they stay valid however std manages the child). `end_in_flight` ends them when the
+/// widget quits; otherwise a request in flight outlives the widget by up to 20 s.
+static IN_FLIGHT: std::sync::Mutex<Vec<isize>> = std::sync::Mutex::new(Vec::new());
+
+/// Registers a child in IN_FLIGHT until dropped.
+struct InFlight(Option<isize>);
+
+impl InFlight {
+    fn new(child: &std::process::Child) -> InFlight {
+        use std::os::windows::io::AsRawHandle;
+        use windows::Win32::Foundation::{DUPLICATE_SAME_ACCESS, DuplicateHandle, HANDLE};
+        use windows::Win32::System::Threading::GetCurrentProcess;
+        let mut h = HANDLE::default();
+        let ok = unsafe {
+            DuplicateHandle(GetCurrentProcess(), HANDLE(child.as_raw_handle()), GetCurrentProcess(), &mut h, 0, false, DUPLICATE_SAME_ACCESS)
+        }
+        .is_ok();
+        let h = ok.then_some(h.0 as isize);
+        if let Some(h) = h {
+            IN_FLIGHT.lock().unwrap().push(h);
+        }
+        InFlight(h)
+    }
+}
+
+impl Drop for InFlight {
+    fn drop(&mut self) {
+        if let Some(h) = self.0 {
+            IN_FLIGHT.lock().unwrap().retain(|x| *x != h);
+            let _ = unsafe { windows::Win32::Foundation::CloseHandle(windows::Win32::Foundation::HANDLE(h as *mut _)) };
+        }
+    }
+}
+
+/// Ends any curl.exe still running for a request (the widget is quitting).
+pub fn end_in_flight() {
+    // try_lock: never wait on a fetch thread while quitting
+    if let Ok(v) = IN_FLIGHT.try_lock() {
+        for h in v.iter() {
+            let _ = unsafe { windows::Win32::System::Threading::TerminateProcess(windows::Win32::Foundation::HANDLE(*h as *mut _), 1) };
+        }
+    }
+}
+
 fn curl_path() -> std::path::PathBuf {
     let root = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
     std::path::PathBuf::from(root).join("System32").join("curl.exe")
@@ -146,6 +191,7 @@ pub fn http_json(url: &str, headers: &[(&str, String)], body: Option<&str>) -> R
     cmd.creation_flags(CREATE_NO_WINDOW);
     let out = (|| {
         let mut child = cmd.spawn().map_err(|e| FetchError::Connection(e.to_string()))?;
+        let _in_flight = InFlight::new(&child);
         if let Some(mut stdin) = child.stdin.take() {
             let _ = stdin.write_all(stdin_text.as_bytes());
         }
@@ -585,6 +631,31 @@ impl LimitsFetcher {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn quitting_ends_a_request_in_flight() {
+        // a server that accepts the connection and never answers: curl waits (up to 20 s)
+        let srv = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/usage", srv.local_addr().unwrap());
+        let hold = std::thread::spawn(move || {
+            let c = srv.accept();
+            std::thread::sleep(std::time::Duration::from_secs(25));
+            drop(c);
+        });
+        let t0 = std::time::Instant::now();
+        let req = std::thread::spawn(move || http_json(&url, &[], None));
+        while IN_FLIGHT.lock().unwrap().is_empty() && t0.elapsed().as_secs() < 10 {
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        assert!(!IN_FLIGHT.lock().unwrap().is_empty(), "curl never started");
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        end_in_flight();
+        let r = req.join().unwrap();
+        assert!(matches!(r, Err(FetchError::Connection(_))), "the request should fail once curl is ended");
+        assert!(t0.elapsed().as_secs() < 8, "ended at once, not after curl's 20 s limit: {:?}", t0.elapsed());
+        assert!(IN_FLIGHT.lock().unwrap().is_empty(), "its handle is released");
+        drop(hold);
+    }
 
     fn fetcher() -> LimitsFetcher {
         LimitsFetcher::new(Arc::new(Store::for_tests()), Arc::new(History::new(vec![], false)), true)

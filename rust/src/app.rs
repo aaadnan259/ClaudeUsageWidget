@@ -245,7 +245,9 @@ pub fn run(demo: bool) -> windows::core::Result<()> {
     // Exit right away, skipping teardown. Destroying the thread-local App (Direct2D /
     // DirectComposition / COM objects) during thread shutdown hung the process (Quit left
     // it running invisibly), and a normal exit faults in DLL detach. Everything worth
-    // keeping is already on disk and the tray icon was removed in quit().
+    // keeping is already on disk and the tray icon was removed in quit(). A request still
+    // in flight is ended too, so no curl.exe outlives the widget.
+    crate::data::fetch::end_in_flight();
     unsafe {
         let _ = windows::Win32::System::Threading::TerminateProcess(windows::Win32::System::Threading::GetCurrentProcess(), 0);
     }

@@ -547,6 +547,7 @@ What's left: about 72 MB is Python plus .NET/WinForms, about 37 MB the WebView2 
 25. **curl is called with `-q` first** (ignore any `.curlrc`), `--proto =https,http`, and never `-L`. A `.curlrc` could otherwise add redirects or a proxy, and a followed redirect could forward the token.
 26. **A rejected sign-in is held** (`LimitsFetcher.held`). Refreshes the user asks for go through `refresh_by_user()`, which also clears the hold; automatic ones (wake, reset, settings) use `refresh_now()` and must not, or a dead sign-in is re-sent after every wake.
 27. **Heatmap days start at `day_start()`** (`rust/src/data/logs.rs`), never `with_hour(0)` or a plain local midnight. In zones whose clocks skip midnight (Havana, Santiago) that time doesn't exist, and the old fallback to the current time moved the day boundaries. `compute_in(at, tz)` takes "today" from `at`, so tests can pin a date and a zone (`chrono-tz`, test-only).
+28. **No curl.exe outlives the widget.** `http_json` registers each request's curl in `IN_FLIGHT` (a duplicated process handle, released when the request ends), and the app calls `end_in_flight()` just before its `TerminateProcess`. Don't swap this for a kill-on-close job object: children would include the widget `--install` starts and a browser opened from the card, and those would die with it.
 
 ---
 
@@ -792,6 +793,12 @@ Details and test notes: [MACOS.md](MACOS.md) ("v1.0 hardening (Mac)").
 - **License:** MIT (owner's decision).
 - **Dependabot:** `.github/dependabot.yml`, monthly grouped PRs for GitHub Actions and the Rust crates. CodeQL and code signing deferred (see `docs/V1_AUDIT.md` S8/S9).
 - **First Dependabot updates (#8, #9):** GitHub Actions versions, and the `windows` crates 0.62 → 0.101. 0.101 renamed `Vector2`'s fields to `x`/`y` (one line in `ui/gfx.rs`).
+
+### Windows platform checks: quit, uninstall, README steps (2026-12-05, branch `v1-windows-platform-checks`)
+- **Quit:** all four ways (`WM_CLOSE`, pill menu, tray menu, card settings) end the process. Quitting while a request was in flight left its `curl.exe` running for up to 20 s; it's now ended too (gotcha 28, test `quitting_ends_a_request_in_flight`). `cargo test`: 58 passed.
+- **Install message:** no longer tells everyone to run Install.bat to go back to the Python app; people who downloaded the exe don't have it.
+- **README:** uninstall says to quit the widget first (`--uninstall` leaves it running, so the folder couldn't be deleted). The troubleshooting table drops "No sign-in found", a label neither app shows, and adds "Unexpected response".
+- **Checked, no change needed:** install, update and uninstall in the installer's test mode; Option A with a CI artifact and the README's hash check; Option B from a fresh clone.
 
 ### Activity scanner tests, Windows (2026-12-05, branch `v1-rust-scanner-tests`)
 - **Tests:** `rust/src/data/logs_robustness.rs` ports the Mac's `ScannerRobustnessTests.swift` case for case: truncated, replaced and deleted files, a second thread writing while scanning, 200 projects with nested folders, time zones, daylight saving (including zones that skip midnight) and four weeks of files with known answers. `chrono-tz` is a dev-dependency only. `cargo test`: 57 passed.
