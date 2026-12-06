@@ -70,7 +70,8 @@ From the Phase 1 audit (V1_AUDIT §1).
 - **Windows scripts (`rust/scripts/`):** `first_run_test.py`, `expired_signin_test.py`, `readme_screenshots.py`.
 - **Mac app (`macos/Sources/`):**
   - `UsageCore`: `SignIn`, `ActivityLabels`, `ActivityScanner`, `LoginItem`, `Limits`, `Model`, `Settings`.
-  - The app: `CredentialReader`, `UsageStore`, the card views, `LoginItem`, `EscToClose`, `Snapshot`, `Diagnostics`, `CardWindow`.
+  - The app: `ClaudeUsageApp`, `CredentialReader`, `UsageStore`, the card views, `LoginItem`, `EscToClose`, `Snapshot`, `Diagnostics`, `CardWindow`.
+  - `macos/scripts/make_dmg.sh` (checksum file) and `macos/Resources/INSTALL.txt` (the "Open Anyway" wording).
   - Tests in `macos/Tests/UsageCoreTests/`.
 - **CI and release:** `.github/workflows/windows.yml` and `macos.yml` (checksums, version guards, dead triggers removed), `.github/RELEASE_NOTES.md`, `.github/dependabot.yml`.
 - **Docs:**
@@ -168,7 +169,7 @@ From the Phase 1 audit (V1_AUDIT §1).
   - CodeQL (S8);
   - Mac notifications (§2-C).
 - **Known, small, not fixed for v1.0:**
-  - **Scanner cost grows with the number of responses.** Both apps recompute the card's figures from every response in the last 29 days. Fine at real sizes (Windows 0.98 s first scan of 327 MB). On a made-up 1.1 GB set: Windows 12 s CPU in the first minute and 144 MB; the Mac's first scan 27–29 s.
+  - **Scanner cost grows with the number of responses.** Both apps recompute the card's figures from every response in the last 29 days. Fine at real sizes (Windows 0.98 s first scan of 327 MB). On a made-up 1.1 GB set: Windows 12 s CPU in the first minute and 144 MB; the Mac (Intel, a different generator) 27–29 s of CPU for the first scan, then about 7% of one core while the card is open, 161–179 MB.
   - **The pill at 200% only:** its bottom sits 6 px over the taskbar area. The saved spot is kept inside the screen, not the work area.
   - **S4,** the renewal race.
 - **Product ideas** (§2-H), not evaluated yet: multiple accounts, per-model usage, Mac notifications, 30-day history, WidgetKit, API spend, Codex, a terminal statusline.
