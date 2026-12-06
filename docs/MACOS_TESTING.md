@@ -19,7 +19,7 @@ Claude Code must be installed and signed in on this Mac. Check with `claude` in 
 ## 1. Download the DMG (no release needed)
 The DMG is a **GitHub Actions artifact** from the `main` branch. (To test a pull request before it's merged, use the newest run for that PR's branch instead.) You must be signed in to GitHub.
 1. On the Mac, in **Safari or Chrome** (not `curl` or `gh`: a browser download gets macOS's quarantine flag, which is what makes the Gatekeeper test real), open the latest successful **macOS** run on `main`:
-   https://github.com/aaadnan259/ClaudeUsageWidget/actions/workflows/macos.yml?query=branch%3Amain
+   https://github.com/aaadnan259/Claudial/actions/workflows/macos.yml?query=branch%3Amain
 2. Open the newest green run, scroll to **Artifacts**, click **ClaudeUsageWidget-macOS-0.0.0** (about 1.4 MB, a `.zip`).
 3. Safari unzips it automatically; with Chrome, double-click the zip in Downloads. You get `Claudial-v0.0.0-macOS-universal.dmg` (+ a `.sha256` file).
 4. Optional checksum check (should match the `.sha256` file):

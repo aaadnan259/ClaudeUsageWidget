@@ -12,7 +12,7 @@ It lives in `macos/`. The Windows app (`rust/`) is unchanged.
 - [Roadmap](#roadmap)
 
 ## Install
-Download the DMG from [Releases](https://github.com/aaadnan259/ClaudeUsageWidget/releases): `Claudial-vX.Y.Z-macOS-universal.dmg` (v1.0.0 is `ClaudeUsageWidget-v1.0.0-macOS-universal.dmg`). Builds between releases are the **Claudial-macOS-…** artifact of the newest green run under [Actions → macOS](https://github.com/aaadnan259/ClaudeUsageWidget/actions/workflows/macos.yml) (sign in to GitHub to download).
+Download the DMG from [Releases](https://github.com/aaadnan259/Claudial/releases): `Claudial-vX.Y.Z-macOS-universal.dmg` (v1.0.0 is `ClaudeUsageWidget-v1.0.0-macOS-universal.dmg`). Builds between releases are the **Claudial-macOS-…** artifact of the newest green run under [Actions → macOS](https://github.com/aaadnan259/Claudial/actions/workflows/macos.yml) (sign in to GitHub to download).
 
 1. One file covers Apple Silicon and Intel; it needs macOS 14 (Sonoma) or later. To check a download, put the `.sha256` file next to it and run `shasum -a 256 -c <file>.sha256` in that folder.
 2. Open the DMG and drag **ClaudeUsageWidget** onto **Applications** with Finder.
