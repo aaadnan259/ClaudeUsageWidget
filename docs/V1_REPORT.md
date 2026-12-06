@@ -183,15 +183,17 @@ From the Phase 1 audit (V1_AUDIT §1).
 | CodeQL | deferred | no |
 | Dependabot security alerts | a repository setting, off | no (recommended) |
 | Mac notifications | deferred past v1.0 (2026-12-05) | no |
-| Version 1.0.0 in `rust/Cargo.toml` | not yet; the release guard requires it to match the tag | **yes** |
-| A test tag to run the release workflow once (draft release, deleted afterwards) | not yet | **yes** |
-| §2-H product evaluation: what's in v1.0, what's deferred | not yet | **yes** (a short decision, not new work by default) |
-| Untested items in F: accept for v1.0, or test first | not yet | **yes** |
+| Version 1.0.0 in `rust/Cargo.toml` | done 2026-12-06 (the exe's file version reads 1.0.0) | done |
+| A test tag to run the release workflow once (draft release, deleted afterwards) | done 2026-12-06: `v0.1.0`, both jobs passed, draft checked and deleted | done |
+| §2-H product evaluation: what's in v1.0, what's deferred | decided 2026-12-06: ship as is, all ideas deferred | done |
+| Untested items in F: accept for v1.0, or test first | accepted as known risks, Windows and Mac (2026-12-06) | done |
 | The release tag | not yet | last step |
 
 ## J. Readiness
 
-**NOT READY to tag. Ready for a release candidate once the steps below are done.**
+**Update 2026-12-06: steps 1, 3 and 4 are done** (see V1_AUDIT §2-G, §2-H and §3). The release workflow passed a test-tag run (`v0.1.0`, draft checked and deleted), all §2-H ideas are deferred, and the untested items are accepted as known risks. Step 2 is done too: `rust/Cargo.toml` says 1.0.0. **Nothing blocks the `v1.0.0` tag; tagging and publishing are the owner's.** A first run by a non-technical person is still recommended, but not blocking.
+
+**As written on 2026-12-05: NOT READY to tag. Ready for a release candidate once the steps below are done.**
 
 **Blocking:**
 1. Run both release jobs once on a test tag. They've never run. Check the draft's files and checksums, then delete the tag and draft.
