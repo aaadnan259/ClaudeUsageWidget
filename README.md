@@ -231,7 +231,7 @@ More detail, including what was tested: [docs/MACOS.md](docs/MACOS.md).
     </td>
     <td width="50%" valign="top">
 
-**Open the card:** click the ring in the menu bar. Click anywhere else, or the ring again, to close it.
+**Open the card:** click the ring in the menu bar. Click anywhere else, the ring again, or press **Esc** to close it.
 
 **In the card:**
 - the button at the top switches between **rings** and **bars**
